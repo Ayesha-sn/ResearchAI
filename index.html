@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResearchAI | Academic Workspace</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- PDF.js Core Library for Native Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css">
+    
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Lora', 'serif'],
+                    },
+                    colors: {
+                        cream: '#FDFBF7',
+                        beige: '#F5F2EB',
+                        taupe: '#E6E2D8',
+                        brown: '#8C6B4A',
+                        lightAccent: '#D2B48C',
+                        charcoal: '#121212',
+                        darkSurface: '#1E1E1E',
+                        darkBorder: '#2C2C2C',
+                        softBeige: '#E8E3D9',
+                        darkAccent: '#C19A6B'
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-out forwards',
+                        'slide-up': 'slideUp 0.4s ease-out forwards',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #4b5563;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+
+        /* Glassmorphism utilities */
+        .glass {
+            background: rgba(253, 251, 247, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .dark .glass {
+            background: rgba(30, 30, 30, 0.85);
+        }
+
+        /* View transitions */
+        .view-section {
+            display: none;
+            height: 100%;
+            width: 100%;
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        .view-section.active {
+            display: flex;
+        }
+
+        /* Editor mock styling */
+        .editor-content[contenteditable="true"]:empty:before {
+            content: attr(placeholder);
+            color: #9ca3af;
+            cursor: text;
+        }
+
+        /* Audio Wave Animation */
+        .audio-bar {
+            animation: bounce 1s infinite alternate;
+        }
+        @keyframes bounce {
+            0% { transform: scaleY(0.3); }
+            100% { transform: scaleY(1); }
+        }
+
+        /* PDF Text Layer Styles for Selection */
+        .textLayer {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+            opacity: 0.2;
+            line-height: 1.0;
+        }
+        .textLayer > span {
+            color: transparent;
+            position: absolute;
+            white-space: pre;
+            cursor: text;
+            transform-origin: 0% 0%;
+        }
+        .textLayer ::selection {
+            background: rgba(255, 255, 0, 0.4);
+        }
+        .dark .textLayer ::selection {
+            background: rgba(193, 154, 107, 0.4);
+        }
+    </style>
+</head>
+<body class="bg-cream dark:bg-charcoal text-gray-800 dark:text-softBeige font-sans transition-colors duration-300 antialiased overflow-hidden selection:bg-lightAccent selection:text-white dark:selection:bg-darkAccent h-screen w-screen flex flex-col relative">
+
+    <!-- Highlight Floating Tooltip -->
+    <div id="highlight-tooltip" onmousedown="event.preventDefault(); addHighlightToNotes();" class="fixed hidden z-50 bg-gray-900 text-white text-xs px-4 py-2.5 rounded-lg shadow-xl cursor-pointer flex items-center hover:bg-brown transition-colors">
+        <i data-lucide="highlighter" class="w-3.5 h-3.5 mr-2"></i> Add to Notes
+    </div>
+
+    <!-- Auth Screen -->
+    <div id="auth-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-cream dark:bg-charcoal transition-opacity duration-500">
+        <div class="absolute inset-0 overflow-hidden pointer-events-none">
+            <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-lightAccent/20 dark:bg-darkAccent/10 rounded-full mix-blend-multiply dark:mix-blend-lighten filter blur-3xl opacity-70 animate-pulse-slow"></div>
+            <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-taupe/40 dark:bg-neutral-800/50 rounded-full mix-blend-multiply dark:mix-blend-lighten filter blur-3xl opacity-70 animate-pulse-slow" style="animation-delay: 1.5s;"></div>
+        </div>
+        
+        <div class="relative w-full max-w-md p-8 glass border border-taupe dark:border-darkBorder rounded-2xl shadow-2xl animate-slide-up z-10">
+            <div class="flex items-center justify-center mb-8">
+                <div class="w-10 h-10 bg-brown dark:bg-darkAccent rounded-lg flex items-center justify-center mr-3 shadow-lg">
+                    <i data-lucide="microscope" class="text-white w-6 h-6"></i>
+                </div>
+                <h1 class="text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">Research<span class="text-brown dark:text-darkAccent">AI</span></h1>
+            </div>
+            
+            <p class="text-center text-sm text-gray-500 dark:text-gray-400 mb-8">Enter your Gemini API key to access your secure academic workspace.</p>
+            
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="mb-4 relative">
+                    <label for="api-key" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-2 uppercase tracking-wider">Gemini API Key</label>
+                    <div class="relative">
+                        <i data-lucide="key" class="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+                        <input type="password" id="api-key" placeholder="AIza..." required
+                            class="w-full pl-10 pr-12 py-3 bg-white dark:bg-darkSurface border border-taupe dark:border-darkBorder rounded-xl focus:ring-2 focus:ring-brown dark:focus:ring-darkAccent focus:border-transparent outline-none transition-all dark:text-white placeholder-gray-400">
+                        <button type="button" onclick="togglePassword()" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                            <i data-lucide="eye" id="eye-icon" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="login-error" class="hidden text-xs text-red-500 mb-4 flex items-start">
+                    <i data-lucide="alert-circle" class="w-3.5 h-3.5 mr-1.5 shrink-0 mt-0.5"></i>
+                    <span id="login-error-text"></span>
+                </div>
+                <button type="submit" id="login-submit-btn" class="w-full py-3 px-4 bg-brown hover:bg-opacity-90 dark:bg-darkAccent dark:hover:bg-opacity-90 text-white font-medium rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center group disabled:opacity-70 disabled:cursor-not-allowed">
+                    <span id="login-submit-text">Enter Workspace</span>
+                    <i data-lucide="arrow-right" id="login-submit-icon" class="w-4 h-4 ml-2 transform group-hover:translate-x-1 transition-transform"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Layout -->
+    <div id="app-layout" class="flex-1 flex w-full hidden opacity-0 transition-opacity duration-700 overflow-hidden">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="w-72 flex-shrink-0 bg-beige dark:bg-[#181818] border-r border-taupe dark:border-darkBorder flex flex-col transition-all duration-300 z-20 absolute md:relative h-full transform -translate-x-full md:translate-x-0" id="sidebar">
+            <div class="p-8 flex items-center justify-between">
+                <div class="flex items-center cursor-pointer" onclick="navigate('home')">
+                    <div class="w-8 h-8 bg-brown dark:bg-darkAccent rounded-lg flex items-center justify-center mr-3 shadow-sm">
+                        <i data-lucide="microscope" class="text-white w-5 h-5"></i>
+                    </div>
+                    <span class="text-xl font-semibold tracking-tight text-gray-900 dark:text-white">ResearchAI</span>
+                </div>
+                <button class="md:hidden text-gray-500 hover:text-gray-900 dark:hover:text-white" onclick="toggleSidebar()">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="px-6 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">Workspace</div>
+            
+            <nav class="flex-1 px-4 space-y-2 overflow-y-auto">
+                <button onclick="navigate('home')" id="nav-home" class="w-full text-left nav-item flex items-center px-4 py-3 text-sm font-medium rounded-xl text-brown dark:text-darkAccent bg-taupe/50 dark:bg-darkSurface group transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5 mr-3"></i> Home
+                </button>
+                <button onclick="navigate('library')" id="nav-library" class="w-full text-left nav-item flex items-center px-4 py-3 text-sm font-medium rounded-xl text-gray-700 dark:text-gray-300 hover:bg-taupe/30 dark:hover:bg-darkSurface/50 group transition-colors">
+                    <i data-lucide="library" class="w-5 h-5 mr-3 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200"></i> My Papers
+                </button>
+                <button onclick="navigate('reader')" id="nav-reader" class="w-full text-left nav-item flex items-center px-4 py-3 text-sm font-medium rounded-xl text-gray-700 dark:text-gray-300 hover:bg-taupe/30 dark:hover:bg-darkSurface/50 group transition-colors">
+                    <i data-lucide="book-open" class="w-5 h-5 mr-3 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200"></i> PDF Reader
+                </button>
+                
+                <div class="mt-8 mb-3 px-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">AI Tools</div>
+                
+                <button onclick="navigate('podcast')" id="nav-podcast" class="w-full text-left nav-item flex items-center px-4 py-3 text-sm font-medium rounded-xl text-gray-700 dark:text-gray-300 hover:bg-taupe/30 dark:hover:bg-darkSurface/50 group transition-colors">
+                    <i data-lucide="headphones" class="w-5 h-5 mr-3 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200"></i> AI Podcast
+                </button>
+                <button onclick="navigate('graph')" id="nav-graph" class="w-full text-left nav-item flex items-center px-4 py-3 text-sm font-medium rounded-xl text-gray-700 dark:text-gray-300 hover:bg-taupe/30 dark:hover:bg-darkSurface/50 group transition-colors">
+                    <i data-lucide="network" class="w-5 h-5 mr-3 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200"></i> Knowledge Graph
+                </button>
+                <button onclick="navigate('compare')" id="nav-compare" class="w-full text-left nav-item flex items-center px-4 py-3 text-sm font-medium rounded-xl text-gray-700 dark:text-gray-300 hover:bg-taupe/30 dark:hover:bg-darkSurface/50 group transition-colors">
+                    <i data-lucide="columns" class="w-5 h-5 mr-3 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200"></i> Compare Papers
+                </button>
+
+                <div class="mt-8 mb-3 px-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">Synthesis</div>
+                
+                <button onclick="navigate('citations')" id="nav-citations" class="w-full text-left nav-item flex items-center px-4 py-3 text-sm font-medium rounded-xl text-gray-700 dark:text-gray-300 hover:bg-taupe/30 dark:hover:bg-darkSurface/50 group transition-colors">
+                    <i data-lucide="quote" class="w-5 h-5 mr-3 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200"></i> Citations
+                </button>
+            </nav>
+
+            <div class="p-6 border-t border-taupe dark:border-darkBorder shrink-0">
+                <button onclick="toggleTheme()" class="flex items-center w-full px-4 py-3 text-sm font-medium rounded-xl text-gray-700 dark:text-gray-300 hover:bg-taupe/30 dark:hover:bg-darkSurface/50 transition-colors">
+                    <i data-lucide="moon" id="theme-icon" class="w-5 h-5 mr-3 text-gray-400"></i>
+                    <span id="theme-text">Dark Mode</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col h-full relative overflow-hidden bg-cream dark:bg-charcoal">
+            <!-- Top Header (Fixed Height) -->
+            <header class="h-20 shrink-0 glass border-b border-taupe dark:border-darkBorder flex items-center justify-between px-8 z-10">
+                <div class="flex items-center">
+                    <button class="md:hidden mr-4 text-gray-500 hover:text-gray-900 dark:hover:text-white" onclick="toggleSidebar()">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                    <div class="text-sm text-gray-500 dark:text-gray-400 flex items-center" id="breadcrumbs">
+                        <span>Workspace</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4 mx-2"></i>
+                        <span class="font-medium text-gray-900 dark:text-white" id="current-view-title">Home Dashboard</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main view container strictly hides overflow so children control their own scrolling -->
+            <main class="flex-1 overflow-hidden relative" id="main-content">
+                
+                <!-- 1. Home Dashboard -->
+                <div id="view-home" class="view-section flex-col active overflow-y-auto p-6 md:p-12">
+                    <div class="flex flex-col items-center justify-center min-h-full max-w-4xl mx-auto space-y-12">
+                        <div class="text-center space-y-4 animate-slide-up w-full">
+                            <div class="w-20 h-20 bg-brown/10 dark:bg-darkAccent/10 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-sm border border-brown/20">
+                                <i data-lucide="microscope" class="w-10 h-10 text-brown dark:text-darkAccent"></i>
+                            </div>
+                            <h2 class="text-4xl md:text-5xl font-serif font-semibold text-gray-900 dark:text-white tracking-tight">Welcome to your Workspace</h2>
+                            <p class="text-lg text-gray-500 dark:text-gray-400 max-w-2xl mx-auto mt-4">Upload documents to begin your research, or ask the AI Copilot to explore your existing knowledge base.</p>
+                        </div>
+
+                        <!-- Upload Area -->
+                        <div class="w-full animate-slide-up" style="animation-delay: 0.1s;">
+                            <input type="file" id="home-pdf-upload" accept="application/pdf" multiple class="hidden" onchange="handleFileUpload(event)">
+                            <label for="home-pdf-upload" class="w-full border-2 border-dashed border-taupe dark:border-darkBorder rounded-3xl bg-white/60 dark:bg-darkSurface/60 flex flex-col items-center justify-center py-20 hover:bg-beige/80 dark:hover:bg-neutral-800/80 transition-all duration-300 cursor-pointer group shadow-sm hover:shadow-md">
+                                <div class="w-20 h-20 bg-white dark:bg-neutral-900 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-brown group-hover:text-white transition-all duration-300 shadow-sm border border-taupe dark:border-darkBorder">
+                                    <i data-lucide="upload-cloud" class="w-8 h-8 text-brown group-hover:text-white dark:text-darkAccent transition-colors"></i>
+                                </div>
+                                <h3 class="text-2xl font-semibold text-gray-900 dark:text-white mb-3">Upload Documents</h3>
+                                <p class="text-base text-gray-500 dark:text-gray-400">Drag & drop PDF files here, or click to browse</p>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Library / My Papers -->
+                <div id="view-library" class="view-section flex-col overflow-y-auto p-6 md:p-12">
+                    <div class="max-w-6xl mx-auto w-full">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-serif font-semibold text-gray-900 dark:text-white">Document Library</h2>
+                            <div class="flex space-x-2">
+                                <button class="p-2 bg-white dark:bg-darkSurface border border-taupe dark:border-darkBorder rounded-lg text-gray-500 hover:text-gray-900 dark:hover:text-white shadow-sm">
+                                    <i data-lucide="filter" class="w-4 h-4"></i>
+                                </button>
+                                <label for="library-pdf-upload" class="px-4 py-2 bg-brown dark:bg-darkAccent text-white rounded-lg text-sm font-medium shadow-sm hover:bg-opacity-90 transition-all flex items-center cursor-pointer">
+                                    <i data-lucide="plus" class="w-4 h-4 mr-1"></i> Add Papers
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Dropzone -->
+                        <input type="file" id="library-pdf-upload" accept="application/pdf" multiple class="hidden" onchange="handleFileUpload(event)">
+                        <label for="library-pdf-upload" class="mb-8 w-full border-2 border-dashed border-taupe dark:border-darkBorder rounded-3xl bg-white/50 dark:bg-darkSurface/50 flex flex-col items-center justify-center py-16 hover:bg-beige/50 dark:hover:bg-neutral-800/50 transition-colors cursor-pointer group shadow-sm">
+                            <div class="w-16 h-16 bg-white dark:bg-neutral-800 border border-taupe dark:border-darkBorder rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-sm">
+                                <i data-lucide="upload-cloud" class="w-8 h-8 text-brown dark:text-darkAccent"></i>
+                            </div>
+                            <p class="text-lg font-medium text-gray-700 dark:text-gray-300">Drag & drop PDF files here</p>
+                            <p class="text-sm text-gray-500 mt-2">or click to browse from your computer</p>
+                        </label>
+
+                        <!-- Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-10" id="library-grid">
+                            <div class="col-span-full text-center py-10 text-gray-500">No documents uploaded yet. Upload PDFs to build your library.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. PDF Reader Workspace -->
+                <div id="view-reader" class="view-section flex-row bg-neutral-100 dark:bg-[#0a0a0a]">
+                    
+                    <!-- Left Sidebar (Thumbnails) -->
+                    <div id="pdf-left-sidebar" class="bg-white dark:bg-darkSurface border-r border-taupe dark:border-darkBorder hidden lg:flex flex-col shrink-0 h-full shadow-md z-10" style="width: 224px;">
+                        <div class="p-4 border-b border-taupe dark:border-darkBorder text-xs font-semibold text-gray-500 uppercase tracking-wide bg-beige/30 dark:bg-[#181818]">Thumbnails</div>
+                        <div id="pdf-thumbnails" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50/50 dark:bg-[#121212]">
+                            <div class="text-center text-xs text-gray-400 mt-10">Upload a PDF to view thumbnails</div>
+                        </div>
+                    </div>
+
+                    <!-- Left Resizer -->
+                    <div id="resizer-left" class="w-1.5 cursor-col-resize hover:bg-brown/50 dark:hover:bg-darkAccent/50 bg-taupe/30 dark:bg-darkBorder shrink-0 z-20 hidden lg:block transition-colors"></div>
+
+                    <!-- Center PDF Area -->
+                    <div class="flex-1 flex flex-col relative h-full min-w-0">
+                        <!-- Reader Toolbar -->
+                        <div class="h-14 bg-white/90 dark:bg-darkSurface/90 backdrop-blur border-b border-taupe dark:border-darkBorder flex items-center justify-between px-6 z-10 shadow-sm shrink-0">
+                            <!-- Zoom Controls -->
+                            <div id="zoom-controls-container" class="flex items-center space-x-2 w-1/3 transition-opacity">
+                                <button onclick="zoomPDF(-0.25)" class="p-2 rounded hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-600 dark:text-gray-300"><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
+                                <span id="reader-zoom-level" class="text-sm font-medium w-12 text-center">100%</span>
+                                <button onclick="zoomPDF(0.25)" class="p-2 rounded hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-600 dark:text-gray-300"><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
+                            </div>
+                            <!-- Dynamic Document Selector -->
+                            <div class="flex flex-1 justify-center items-center px-4 relative max-w-md mx-auto">
+                                <select id="reader-doc-select" onchange="openDocument(this.value)" class="bg-transparent text-sm font-serif font-semibold outline-none truncate w-full text-center cursor-pointer appearance-none text-gray-900 dark:text-white hover:text-brown transition-colors">
+                                    <option value="">No Document Selected</option>
+                                </select>
+                                <i data-lucide="chevron-down" class="absolute right-4 w-4 h-4 text-gray-400 pointer-events-none"></i>
+                            </div>
+                            <!-- Page Controls -->
+                            <div class="flex items-center justify-end space-x-3 text-sm text-gray-500 w-1/3">
+                                <button id="readonly-toggle-btn" onclick="toggleReadOnly()" title="Toggle read-only mode" class="flex items-center px-3 py-1.5 rounded-lg border border-taupe dark:border-darkBorder text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors shrink-0">
+                                    <i id="readonly-toggle-icon" data-lucide="unlock" class="w-3.5 h-3.5 mr-1.5"></i>
+                                    <span id="readonly-toggle-label">Editable</span>
+                                </button>
+                                <span id="reader-page-num">0 / 0</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Dynamic PDF Content Container (Custom Renderer) -->
+                        <div class="flex-1 overflow-auto bg-gray-200 dark:bg-[#121212] relative flex flex-col items-center" id="pdf-container">
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 dark:text-gray-600 p-8 text-center" id="pdf-empty-state">
+                                <div class="w-24 h-24 bg-white dark:bg-neutral-800 rounded-full flex items-center justify-center mb-6 shadow-sm border border-gray-200 dark:border-neutral-700">
+                                    <i data-lucide="file-text" class="w-10 h-10 text-gray-300 dark:text-gray-600"></i>
+                                </div>
+                                <h3 class="text-xl font-medium text-gray-700 dark:text-gray-300 mb-2">No Document Selected</h3>
+                                <p class="text-sm max-w-md">Select a PDF from the toolbar above or the Library to view and annotate it here.</p>
+                                <button onclick="navigate('library')" class="mt-6 px-6 py-2.5 bg-brown text-white rounded-xl text-sm font-medium shadow-sm hover:bg-opacity-90 transition-all">Go to Library</button>
+                            </div>
+                            
+                            <!-- Native Viewer for Read-Only Mode -->
+                            <iframe id="native-pdf-viewer" class="w-full h-full absolute inset-0 hidden border-none z-10 bg-gray-200 dark:bg-[#121212]" src=""></iframe>
+                            
+                            <!-- Render wrapper for scaling (Editable Mode) -->
+                            <div id="pdf-render-wrapper" class="flex flex-col space-y-6 pt-8 pb-16 shadow-2xl" style="transform-origin: top center; transition: transform 0.2s ease-out;">
+                                <!-- Canvas pages will be injected here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Resizer -->
+                    <div id="resizer-right" class="w-1.5 cursor-col-resize hover:bg-brown/50 dark:hover:bg-darkAccent/50 bg-taupe/30 dark:bg-darkBorder shrink-0 z-20 transition-colors"></div>
+
+                    <!-- Right Sidebar (Tabs: Copilot / Notes) -->
+                    <div id="pdf-right-sidebar" class="bg-white dark:bg-darkSurface border-l border-taupe dark:border-darkBorder flex flex-col shadow-xl z-20 shrink-0 h-full" style="width: 320px;">
+                        
+                        <!-- Tabs Header -->
+                        <div class="flex border-b border-taupe dark:border-darkBorder bg-beige/50 dark:bg-neutral-800/50 shrink-0">
+                            <button onclick="switchReaderTab('copilot')" id="tab-copilot" class="flex-1 py-3 text-sm font-semibold border-b-2 border-brown dark:border-darkAccent text-brown dark:text-darkAccent transition-colors flex justify-center items-center">
+                                <i data-lucide="sparkles" class="w-4 h-4 mr-2"></i> AI Copilot
+                            </button>
+                            <button onclick="switchReaderTab('notes')" id="tab-notes" class="flex-1 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors flex justify-center items-center">
+                                <i data-lucide="highlighter" class="w-4 h-4 mr-2"></i> Notes
+                            </button>
+                        </div>
+                        
+                        <!-- Copilot Panel -->
+                        <div id="panel-copilot" class="flex-1 flex flex-col min-h-0">
+                            <div id="copilot-messages" class="flex-1 overflow-y-auto p-4 space-y-4 text-sm">
+                                <div class="bg-gray-100 dark:bg-neutral-800 p-4 rounded-xl rounded-tl-none border border-gray-200 dark:border-neutral-700">
+                                    <p>Hi! I'm ready to help you analyze this document. What would you like to know?</p>
+                                </div>
+                            </div>
+                            <div class="p-4 border-t border-taupe dark:border-darkBorder bg-white dark:bg-darkSurface shrink-0">
+                                <div class="relative">
+                                    <input type="text" id="copilot-input" placeholder="Ask a question..." class="w-full pl-4 pr-10 py-3 bg-gray-50 dark:bg-neutral-800 border border-taupe dark:border-darkBorder rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brown" onkeydown="if(event.key === 'Enter') submitChat('copilot')">
+                                    <button onclick="submitChat('copilot')" class="absolute right-2 top-1/2 transform -translate-y-1/2 p-1 text-brown dark:text-darkAccent hover:bg-gray-200 dark:hover:bg-neutral-700 rounded-lg transition-colors"><i data-lucide="send" class="w-4 h-4"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notes Panel -->
+                        <div id="panel-notes" class="flex-1 flex flex-col min-h-0 hidden">
+                            <div class="p-3 border-b border-taupe dark:border-darkBorder flex justify-between items-center bg-gray-50 dark:bg-[#181818] shrink-0">
+                                <span class="text-xs font-medium text-gray-500 uppercase tracking-wide ml-2">Document Notes</span>
+                                <button id="auto-draft-btn" onclick="autoDraftNote()" class="px-2.5 py-1.5 bg-white dark:bg-neutral-800 border border-taupe dark:border-gray-600 text-brown dark:text-darkAccent rounded text-xs font-medium hover:bg-beige dark:hover:bg-neutral-700 transition-colors flex items-center shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                                    <i data-lucide="sparkles" class="w-3 h-3 mr-1"></i> Auto-Draft
+                                </button>
+                            </div>
+                            <div class="flex-1 overflow-y-auto p-5">
+                                <div id="notes-editor" class="editor-content outline-none w-full h-full text-sm leading-relaxed text-gray-800 dark:text-gray-200" contenteditable="true" oninput="saveActiveNotes()" placeholder="Highlight text in the PDF to auto-add it here, or start typing your notes..."></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Knowledge Graph -->
+                <div id="view-graph" class="view-section flex-row relative overflow-hidden bg-neutral-50 dark:bg-[#0d0d0d]">
+                    
+                    <!-- Graph Tools Panel (Left) -->
+                    <div class="w-72 bg-white/95 dark:bg-darkSurface/95 backdrop-blur-sm border-r border-taupe dark:border-darkBorder flex flex-col shrink-0 h-full shadow-lg z-10">
+                        <div class="p-5 border-b border-taupe dark:border-darkBorder">
+                            <h3 class="font-serif font-semibold text-lg text-gray-900 dark:text-white">Knowledge Graph</h3>
+                            <p class="text-xs text-gray-500 mt-1">Visualize and analyze paper concepts.</p>
+                        </div>
+                        
+                        <div class="p-5 flex-1 overflow-y-auto space-y-6">
+                            <!-- Document Selector -->
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Source Document</label>
+                                <select id="graph-doc-select" class="w-full bg-gray-50 dark:bg-neutral-800 border border-taupe dark:border-darkBorder rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brown cursor-pointer text-gray-900 dark:text-white">
+                                    <option value="">Select a document...</option>
+                                </select>
+                                <button id="graph-generate-btn" onclick="generateKnowledgeGraph(document.getElementById('graph-doc-select').value)" class="w-full mt-3 px-3 py-2 bg-brown text-white rounded-lg text-sm font-medium shadow-sm hover:bg-opacity-90 transition-all flex items-center justify-center">
+                                    <i data-lucide="network" class="w-4 h-4 mr-2"></i> Extract Entities
+                                </button>
+                            </div>
+
+                            <!-- Dynamic Filters -->
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Entity Filters</label>
+                                <div class="space-y-2">
+                                    <label class="flex items-center space-x-3 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-neutral-800 p-1 rounded -ml-1">
+                                        <input type="checkbox" checked onchange="toggleGraphFilter('concept', this.checked)" class="rounded text-slate-500 focus:ring-slate-500 w-4 h-4">
+                                        <span class="w-3 h-3 rounded-full bg-slate-500 dark:bg-slate-400 shrink-0"></span>
+                                        <span class="text-gray-700 dark:text-gray-300">Concepts</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-neutral-800 p-1 rounded -ml-1">
+                                        <input type="checkbox" checked onchange="toggleGraphFilter('method', this.checked)" class="rounded text-purple-500 focus:ring-purple-500 w-4 h-4">
+                                        <span class="w-3 h-3 rounded-full bg-purple-500 dark:bg-purple-400 shrink-0"></span>
+                                        <span class="text-gray-700 dark:text-gray-300">Methods</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-neutral-800 p-1 rounded -ml-1">
+                                        <input type="checkbox" checked onchange="toggleGraphFilter('dataset', this.checked)" class="rounded text-teal-500 focus:ring-teal-500 w-4 h-4">
+                                        <span class="w-3 h-3 rounded-full bg-teal-500 dark:bg-teal-400 shrink-0"></span>
+                                        <span class="text-gray-700 dark:text-gray-300">Datasets</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-neutral-800 p-1 rounded -ml-1">
+                                        <input type="checkbox" checked onchange="toggleGraphFilter('author', this.checked)" class="rounded text-stone-500 focus:ring-stone-500 w-4 h-4">
+                                        <span class="w-3 h-3 rounded-full bg-stone-500 dark:bg-stone-400 shrink-0"></span>
+                                        <span class="text-gray-700 dark:text-gray-300">Authors</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-neutral-800 p-1 rounded -ml-1">
+                                        <input type="checkbox" checked onchange="toggleGraphFilter('paper', this.checked)" class="rounded text-brown focus:ring-brown w-4 h-4">
+                                        <span class="w-3 h-3 rounded-full bg-brown dark:bg-darkAccent shrink-0"></span>
+                                        <span class="text-gray-700 dark:text-gray-300">Papers</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Advanced Analytics -->
+                            <div class="pt-4 border-t border-taupe dark:border-darkBorder">
+                                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Graph Analytics</label>
+                                <button onclick="runGraphAnalytics()" class="w-full mb-3 px-3 py-2 bg-white dark:bg-neutral-800 border border-taupe dark:border-gray-600 text-brown dark:text-darkAccent rounded-lg text-sm font-medium shadow-sm hover:bg-beige dark:hover:bg-neutral-700 transition-all flex items-center justify-center">
+                                    <i data-lucide="sparkles" class="w-4 h-4 mr-2"></i> Research Gaps & Insights
+                                </button>
+                                <button onclick="exportGraphPNG()" class="w-full px-3 py-2 bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-gray-200 dark:hover:bg-neutral-700 transition-all flex items-center justify-center">
+                                    <i data-lucide="download" class="w-4 h-4 mr-2"></i> Export PNG
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Canvas Area -->
+                    <div class="flex-1 relative">
+                        <!-- Top Right Controls -->
+                        <div class="absolute top-6 right-6 z-10 flex space-x-2">
+                            <button onclick="zoomGraph(0.2)" class="p-2.5 glass border border-taupe dark:border-darkBorder rounded-lg shadow-sm hover:bg-white dark:hover:bg-neutral-800 transition-colors"><i data-lucide="zoom-in" class="w-5 h-5 text-gray-700 dark:text-gray-300"></i></button>
+                            <button onclick="zoomGraph(-0.2)" class="p-2.5 glass border border-taupe dark:border-darkBorder rounded-lg shadow-sm hover:bg-white dark:hover:bg-neutral-800 transition-colors"><i data-lucide="zoom-out" class="w-5 h-5 text-gray-700 dark:text-gray-300"></i></button>
+                        </div>
+
+                        <!-- Graph Empty State -->
+                        <div id="graph-empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 dark:text-gray-600 p-8 text-center pointer-events-none">
+                            <div class="w-24 h-24 bg-white dark:bg-neutral-800 rounded-full flex items-center justify-center mb-6 shadow-sm border border-gray-200 dark:border-neutral-700">
+                                <i data-lucide="network" class="w-10 h-10 text-gray-300 dark:text-gray-600"></i>
+                            </div>
+                            <h3 class="text-xl font-medium text-gray-700 dark:text-gray-300 mb-2">No Graph Generated</h3>
+                            <p class="text-sm max-w-md">Select a document on the left and click "Extract Entities" to map its key concepts and relationships.</p>
+                        </div>
+
+                        <!-- Canvas -->
+                        <canvas id="knowledge-canvas" class="w-full h-full cursor-grab active:cursor-grabbing block"></canvas>
+                        
+                        <!-- Floating Node Inspector Panel (Right) -->
+                        <div id="node-inspector" class="absolute top-6 right-6 z-20 w-80 glass border border-taupe dark:border-darkBorder rounded-xl shadow-2xl transition-all duration-300 transform translate-x-[120%] opacity-0 flex flex-col max-h-[80%]">
+                            <div class="p-4 border-b border-taupe dark:border-darkBorder flex justify-between items-start">
+                                <div>
+                                    <span id="inspector-type" class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full mb-2 inline-block"></span>
+                                    <h4 id="inspector-title" class="font-serif font-semibold text-lg text-gray-900 dark:text-white leading-tight"></h4>
+                                </div>
+                                <button onclick="closeNodeInspector()" class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 bg-white/50 dark:bg-neutral-800/50 rounded-full p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+                            </div>
+                            <div class="p-4 overflow-y-auto">
+                                <h5 class="text-xs font-semibold text-gray-500 uppercase mb-2 tracking-wide">Relationships</h5>
+                                <ul id="inspector-edges" class="space-y-3"></ul>
+                            </div>
+                        </div>
+
+                        <!-- Floating Analytics Panel (Center Overlay) -->
+                        <div id="analytics-panel" class="absolute inset-0 z-30 hidden bg-white/80 dark:bg-charcoal/80 backdrop-blur-sm flex items-center justify-center p-6">
+                            <div class="bg-white dark:bg-darkSurface border border-taupe dark:border-darkBorder rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90%] flex flex-col animate-slide-up">
+                                <div class="p-5 border-b border-taupe dark:border-darkBorder flex justify-between items-center bg-gray-50 dark:bg-[#181818] rounded-t-2xl">
+                                    <h3 class="font-serif font-semibold text-lg text-gray-900 dark:text-white flex items-center">
+                                        <i data-lucide="sparkles" class="w-5 h-5 text-brown dark:text-darkAccent mr-2"></i> Graph Analytics & Insights
+                                    </h3>
+                                    <button onclick="closeAnalyticsPanel()" class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"><i data-lucide="x" class="w-5 h-5"></i></button>
+                                </div>
+                                <div id="analytics-content" class="p-6 overflow-y-auto text-sm text-gray-700 dark:text-gray-300 space-y-4">
+                                    <div class="flex flex-col items-center py-10"><i data-lucide="loader-2" class="w-8 h-8 text-brown animate-spin mb-4"></i><p>Analyzing graph structure...</p></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- 5. AI Podcast -->
+                <div id="view-podcast" class="view-section flex-col overflow-y-auto p-6 md:p-12">
+                    <div class="max-w-5xl mx-auto w-full flex flex-col space-y-6">
+                        <div class="flex justify-between items-end">
+                            <div>
+                                <h2 class="text-2xl font-serif font-semibold text-gray-900 dark:text-white">Audio Synthesis</h2>
+                                <p class="text-sm text-gray-500">Listen to AI-generated discussions of your research.</p>
+                            </div>
+                            <button onclick="generatePodcastTranscript()" class="px-4 py-2 bg-brown text-white rounded-lg text-sm font-medium shadow-sm flex items-center hover:bg-opacity-90 transition-colors">
+                                <i data-lucide="sparkles" class="w-4 h-4 mr-2"></i> Generate ✨
+                            </button>
+                        </div>
+
+                        <!-- Document Selector for Podcast -->
+                        <div class="bg-white dark:bg-darkSurface border border-taupe dark:border-darkBorder p-4 rounded-xl shadow-sm">
+                            <h4 class="text-sm font-semibold mb-3 text-gray-800 dark:text-gray-200">Select sources for podcast discussion:</h4>
+                            <div id="podcast-doc-list" class="max-h-32 overflow-y-auto space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                                <p class="text-xs italic">Upload documents to select them.</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 flex-1">
+                            <div class="md:col-span-1 flex flex-col space-y-6">
+                                <div class="bg-gradient-to-br from-[#2c3e50] to-[#000000] rounded-2xl p-6 shadow-xl relative overflow-hidden group">
+                                    <div class="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors"></div>
+                                    <div class="relative z-10 flex flex-col h-full text-white">
+                                        <div class="flex justify-between items-start mb-8">
+                                            <div class="px-2 py-1 bg-white/20 backdrop-blur rounded text-[10px] uppercase tracking-wider font-semibold">Deep Dive</div>
+                                            <i data-lucide="more-horizontal" class="w-5 h-5 opacity-70"></i>
+                                        </div>
+                                        <h3 id="podcast-title" class="font-serif text-xl font-bold mb-1 leading-tight">Selected Research Review</h3>
+                                        <p class="text-xs text-white/70 mb-8" id="podcast-subtitle">AI generated discussion</p>
+                                        
+                                        <div id="podcast-audio-bars" class="flex items-end justify-center space-x-1 h-12 mb-6 mt-8">
+                                            <div class="w-1.5 bg-white/80 rounded-t audio-bar" style="animation-delay: 0.1s; animation-play-state: paused;"></div>
+                                            <div class="w-1.5 bg-white/80 rounded-t audio-bar" style="animation-delay: 0.3s; animation-play-state: paused;"></div>
+                                            <div class="w-1.5 bg-white/80 rounded-t audio-bar" style="animation-delay: 0.0s; animation-play-state: paused;"></div>
+                                            <div class="w-1.5 bg-white/80 rounded-t audio-bar" style="animation-delay: 0.4s; animation-play-state: paused;"></div>
+                                            <div class="w-1.5 bg-white/80 rounded-t audio-bar" style="animation-delay: 0.2s; animation-play-state: paused;"></div>
+                                        </div>
+
+                                        <div class="w-full bg-white/30 rounded-full h-1.5 mb-2 cursor-pointer relative">
+                                            <div id="podcast-progress-fill" class="bg-white h-1.5 rounded-full relative" style="width:0%">
+                                                <div class="absolute right-0 top-1/2 transform -translate-y-1/2 translate-x-1/2 w-3 h-3 bg-white rounded-full shadow"></div>
+                                            </div>
+                                        </div>
+                                        <div class="flex justify-between text-[10px] text-white/70 mb-6 font-mono">
+                                            <span id="podcast-current-time">00:00</span>
+                                            <span id="podcast-total-time">--:--</span>
+                                        </div>
+
+                                        <div class="flex justify-center items-center space-x-6">
+                                            <button onclick="skipPodcast(-1)" class="text-white/80 hover:text-white"><i data-lucide="skip-back" class="w-5 h-5"></i></button>
+                                            <button id="podcast-play-btn" onclick="togglePodcastPlay()" class="w-12 h-12 bg-white text-black rounded-full flex items-center justify-center hover:scale-105 transition-transform shadow-lg"><i id="podcast-play-icon" data-lucide="play" class="w-6 h-6 fill-current ml-1"></i></button>
+                                            <button onclick="skipPodcast(1)" class="text-white/80 hover:text-white"><i data-lucide="skip-forward" class="w-5 h-5"></i></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="md:col-span-2 bg-white dark:bg-darkSurface border border-taupe dark:border-darkBorder rounded-2xl shadow-sm flex flex-col overflow-hidden min-h-[400px]">
+                                <div class="p-5 border-b border-taupe dark:border-darkBorder bg-beige/30 dark:bg-neutral-800/30 flex justify-between items-center">
+                                    <h3 class="font-semibold text-sm flex items-center"><i data-lucide="file-text" class="w-4 h-4 mr-2 text-gray-500"></i> Interactive Transcript</h3>
+                                </div>
+                                <div id="podcast-transcript-area" class="flex-1 overflow-y-auto p-6 space-y-6 text-sm">
+                                    <div class="flex items-center justify-center h-full text-gray-500">
+                                        <p>Select documents and click "Generate ✨" to synthesize a custom podcast transcript.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. Paper Comparison -->
+                <div id="view-compare" class="view-section flex-col overflow-y-auto p-6 md:p-12">
+                     <div class="max-w-6xl mx-auto w-full flex flex-col space-y-6">
+                         <div class="flex justify-between items-center">
+                            <h2 class="text-2xl font-serif font-semibold text-gray-900 dark:text-white">Comparative Analysis</h2>
+                            <div class="flex space-x-3">
+                                <button onclick="runAIComparison()" class="px-4 py-2 bg-brown text-white rounded-lg text-sm font-medium shadow-sm flex items-center hover:bg-opacity-90 transition-colors">
+                                    <i data-lucide="sparkles" class="w-4 h-4 mr-2"></i> AI Compare ✨
+                                </button>
+                                <button onclick="downloadComparison()" class="px-4 py-2 bg-white dark:bg-darkSurface border border-taupe rounded-lg text-sm font-medium shadow-sm flex items-center hover:bg-beige transition-colors">
+                                    <i data-lucide="download" class="w-4 h-4 mr-2"></i> Export
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <select id="compare-doc-1" class="bg-white dark:bg-darkSurface p-4 rounded-xl border border-taupe shadow-sm text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brown cursor-pointer">
+                                <option value="">Select Paper A...</option>
+                            </select>
+                            <select id="compare-doc-2" class="bg-white dark:bg-darkSurface p-4 rounded-xl border border-taupe shadow-sm text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brown cursor-pointer">
+                                <option value="">Select Paper B...</option>
+                            </select>
+                        </div>
+                        <div id="comparison-results" class="flex-1 bg-white dark:bg-darkSurface border border-taupe rounded-2xl shadow-sm min-h-[400px] flex items-center justify-center text-gray-500 p-6 overflow-y-auto">
+                            Select two papers above and click "AI Compare ✨" to run a comparative analysis.
+                        </div>
+                     </div>
+                </div>
+
+                <!-- 7. Citations -->
+                <div id="view-citations" class="view-section flex-col overflow-y-auto p-6 md:p-12">
+                    <div class="max-w-4xl mx-auto w-full">
+                        <h2 class="text-3xl font-serif font-semibold mb-8">Citation Manager</h2>
+                        <div class="bg-white dark:bg-darkSurface border border-taupe rounded-2xl p-12 shadow-sm text-center">
+                            <div class="w-20 h-20 bg-gray-50 dark:bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-6 border border-taupe">
+                                <i data-lucide="quote" class="w-8 h-8 text-gray-400"></i>
+                            </div>
+                            <h3 class="text-xl font-medium text-gray-900 dark:text-white mb-3">Select papers to generate citations</h3>
+                            
+                            <!-- Document Selector -->
+                            <div id="citations-doc-list" class="text-left bg-gray-50 dark:bg-[#181818] border border-taupe dark:border-darkBorder rounded-xl p-4 max-h-48 overflow-y-auto mb-6 space-y-2 max-w-md mx-auto shadow-inner">
+                                <p class="text-xs italic text-gray-500 text-center">Upload documents to select them.</p>
+                            </div>
+
+                            <select id="citation-style" class="bg-beige dark:bg-neutral-800 border border-taupe rounded-xl px-6 py-3 text-base outline-none w-72 mx-auto mb-6 block focus:ring-2 focus:ring-brown">
+                                <option>APA 7th Edition</option>
+                                <option>MLA 9th Edition</option>
+                                <option>IEEE</option>
+                                <option>Chicago Style</option>
+                                <option>Harvard</option>
+                            </select>
+
+                            <button onclick="generateCitations()" class="px-6 py-3 bg-brown text-white rounded-xl text-sm font-medium shadow-sm hover:bg-opacity-90 transition-all">
+                                Generate Bibliography
+                            </button>
+
+                            <div id="citations-results" class="hidden text-sm mt-8 pt-8 border-t border-taupe dark:border-darkBorder max-w-xl mx-auto text-left"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // ===================== STATE =====================
+        const state = {
+            isAuthenticated: false,
+            currentView: 'home',
+            isSidebarOpen: false,
+            documents: [], // { id, name, size, date, fileUrl, fullText, notesHTML, readOnly }
+            activeDocumentId: null,
+            currentScale: 1.0, // PDF Zoom Scale
+            podcast: {
+                script: [],   // [{ speaker, text }]
+                playing: false,
+                index: 0
+            },
+            graph: {
+                docId: null,
+                nodes: [],
+                edges: [],
+                zoom: 1,
+                offsetX: 0,
+                offsetY: 0,
+                selectedNodeId: null,
+                filters: {
+                    concept: true,
+                    method: true,
+                    dataset: true,
+                    author: true,
+                    paper: true
+                }
+            },
+            lastComparisonHTML: null
+        };
+
+        const apiKey = ""; // Provided by environment at runtime
+        const GEMINI_MODEL = 'gemini-2.5-flash-preview-09-2025'; 
+        const DEFAULT_SYSTEM_INSTRUCTION = "You are ResearchAI, an advanced academic research assistant. Provide clear, concise, and academically sound answers.";
+
+        let availableVoices = [];
+        let graphAnimFrame = null;
+        let podcastGen = 0;
+
+        // ===================== INITIALIZATION =====================
+        document.addEventListener('DOMContentLoaded', async () => {
+            const savedKey = localStorage.getItem('researchai_key') || sessionStorage.getItem('researchai_key');
+            if (savedKey && savedKey.startsWith('AIza')) {
+                state.isAuthenticated = true;
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('app-layout').classList.remove('hidden');
+                setTimeout(() => document.getElementById('app-layout').classList.remove('opacity-0'), 50);
+                lucide.createIcons();
+            } else {
+                lucide.createIcons();
+            }
+
+            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                updateThemeIcon(true);
+            } else {
+                document.documentElement.classList.remove('dark');
+                updateThemeIcon(false);
+            }
+
+            document.addEventListener('selectionchange', handleSelectionChange);
+            initResizers();
+            initGraphInteractions();
+
+            if ('speechSynthesis' in window) {
+                availableVoices = await loadVoicesAsync();
+            }
+        });
+
+        // ===================== AUTH =====================
+        function togglePassword() {
+            const input = document.getElementById('api-key');
+            const icon = document.getElementById('eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const key = document.getElementById('api-key').value.trim();
+            const errorEl = document.getElementById('login-error');
+            const errorText = document.getElementById('login-error-text');
+            const submitBtn = document.getElementById('login-submit-btn');
+            const submitText = document.getElementById('login-submit-text');
+            const submitIcon = document.getElementById('login-submit-icon');
+
+            errorEl.classList.add('hidden');
+
+            if (!key || key.length < 30 || (!key.startsWith('AIza') && !key.startsWith('AQ'))) {
+                errorText.innerText = 'Please enter a valid Google Gemini API key (starts with "AIza" or "AQ").';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitText.innerText = 'Verifying key...';
+            submitIcon.setAttribute('data-lucide', 'loader-2');
+            submitIcon.classList.add('animate-spin');
+            lucide.createIcons();
+
+            let valid = false;
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+                valid = res.ok;
+            } catch (err) {
+                valid = false;
+            }
+
+            if (!valid) {
+                submitBtn.disabled = false;
+                submitText.innerText = 'Enter Workspace';
+                submitIcon.setAttribute('data-lucide', 'arrow-right');
+                submitIcon.classList.remove('animate-spin');
+                lucide.createIcons();
+                errorText.innerText = "That API key couldn't be verified. Please check it and try again.";
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            sessionStorage.setItem('researchai_key', key);
+            localStorage.removeItem('researchai_key'); 
+
+            state.isAuthenticated = true;
+            const authScreen = document.getElementById('auth-screen');
+            const appLayout = document.getElementById('app-layout');
+
+            authScreen.classList.add('opacity-0');
+            setTimeout(() => {
+                authScreen.style.display = 'none';
+                appLayout.classList.remove('hidden');
+                setTimeout(() => {
+                    appLayout.classList.remove('opacity-0');
+                }, 50);
+            }, 500);
+        }
+
+        // ===================== NAVIGATION =====================
+        const viewTitles = {
+            'home': 'Home Dashboard',
+            'library': 'Document Library',
+            'reader': 'PDF Reader',
+            'graph': 'Knowledge Graph',
+            'podcast': 'Audio Synthesis',
+            'compare': 'Compare Papers',
+            'citations': 'Citation Manager'
+        };
+
+        function navigate(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.remove('active');
+            });
+
+            document.getElementById(`view-${viewId}`).classList.add('active');
+            state.currentView = viewId;
+
+            document.getElementById('highlight-tooltip').classList.add('hidden');
+
+            if (viewId === 'graph') {
+                setTimeout(() => {
+                    const canvas = document.getElementById('knowledge-canvas');
+                    if (!canvas) return;
+                    const container = canvas.parentElement;
+                    canvas.width = container.clientWidth;
+                    canvas.height = container.clientHeight;
+                    if (state.graph.nodes.length > 0) {
+                        if (graphAnimFrame) cancelAnimationFrame(graphAnimFrame);
+                        graphIdleLoop();
+                    }
+                }, 50);
+            }
+
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('text-brown', 'dark:text-darkAccent', 'bg-taupe/50', 'dark:bg-darkSurface');
+                el.classList.add('text-gray-700', 'dark:text-gray-300');
+            });
+            const activeNav = document.getElementById(`nav-${viewId}`);
+            if (activeNav) {
+                activeNav.classList.remove('text-gray-700', 'dark:text-gray-300');
+                activeNav.classList.add('text-brown', 'dark:text-darkAccent', 'bg-taupe/50', 'dark:bg-darkSurface');
+            }
+
+            document.getElementById('current-view-title').innerText = viewTitles[viewId];
+
+            if (window.innerWidth < 768) {
+                toggleSidebar();
+            }
+        }
+
+        // ===================== UTILITIES =====================
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>'"]/g,
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag)
+            );
+        }
+
+        function formatMarkdown(text) {
+            return escapeHTML(text)
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function getActiveDocument() {
+            return state.documents.find(d => d.id === state.activeDocumentId) || null;
+        }
+
+        function parseAIJSON(text) {
+            if (!text) return null;
+            let cleaned = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+            try {
+                return JSON.parse(cleaned);
+            } catch (e) {
+                const start = cleaned.search(/[\[{]/);
+                const end = Math.max(cleaned.lastIndexOf('}'), cleaned.lastIndexOf(']'));
+                if (start !== -1 && end > start) {
+                    try {
+                        return JSON.parse(cleaned.substring(start, end + 1));
+                    } catch (e2) {
+                        return null;
+                    }
+                }
+                return null;
+            }
+        }
+
+        function formatTime(totalSeconds) {
+            const s = Math.max(0, Math.round(totalSeconds || 0));
+            const m = Math.floor(s / 60);
+            const sec = s % 60;
+            return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+        }
+
+        // ===================== LIBRARY & FILE UPLOAD =====================
+        function handleFileUpload(event) {
+            const files = event.target.files;
+
+            if (files && files.length > 0) {
+                for (let i = 0; i < files.length; i++) {
+                    if (files[i].type === 'application/pdf') {
+                        const file = files[i];
+                        const fileUrl = URL.createObjectURL(file);
+
+                        const docObj = {
+                            id: 'doc_' + Date.now() + '_' + i,
+                            name: file.name,
+                            size: (file.size / 1024 / 1024).toFixed(2) + ' MB',
+                            date: new Date().toLocaleDateString(),
+                            fileUrl: fileUrl,
+                            fullText: null,
+                            notesHTML: '',
+                            readOnly: false
+                        };
+                        state.documents.push(docObj);
+                    }
+                }
+
+                renderLibrary();
+                updateDocumentSelectors();
+
+                if (event.target.id === 'home-pdf-upload' && state.documents.length > 0) {
+                    const latestDocId = state.documents[state.documents.length - 1].id;
+                    openDocument(latestDocId);
+                } else {
+                    navigate('library');
+                }
+            }
+            event.target.value = '';
+        }
+
+        function renderLibrary() {
+            const grid = document.getElementById('library-grid');
+
+            if (state.documents.length === 0) {
+                grid.innerHTML = '<div class="col-span-full text-center py-10 text-gray-500">No documents uploaded yet. Upload PDFs to build your library.</div>';
+                return;
+            }
+
+            grid.innerHTML = state.documents.map(doc => `
+                <div class="bg-white dark:bg-darkSurface border border-taupe dark:border-darkBorder rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col h-48" onclick="openDocument('${doc.id}')">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="px-2 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-[10px] uppercase font-bold rounded">PDF</div>
+                        <button class="text-gray-400 hover:text-red-500 transition-colors z-10" onclick="event.stopPropagation(); deleteDocument('${doc.id}')"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                    <h3 class="font-serif font-semibold text-gray-900 dark:text-white leading-tight mb-1 truncate" title="${escapeHTML(doc.name)}">${escapeHTML(doc.name)}</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-3 flex-1 line-clamp-2">Uploaded Document</p>
+                    <div class="flex justify-between items-center text-[10px] text-gray-400 border-t border-taupe dark:border-darkBorder pt-3 mt-auto">
+                        <span>${doc.size}</span>
+                        <span>${doc.date}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function deleteDocument(id) {
+            state.documents = state.documents.filter(d => d.id !== id);
+
+            if (state.activeDocumentId === id) {
+                state.activeDocumentId = null;
+                document.getElementById('pdf-empty-state').style.display = 'flex';
+                document.getElementById('pdf-render-wrapper').innerHTML = '';
+                const nativeViewer = document.getElementById('native-pdf-viewer');
+                if (nativeViewer) {
+                    nativeViewer.src = '';
+                    nativeViewer.classList.add('hidden');
+                }
+                document.getElementById('pdf-thumbnails').innerHTML = '<div class="text-center text-xs text-gray-400 mt-10">Upload a PDF to view thumbnails</div>';
+                document.getElementById('reader-page-num').innerText = '0 / 0';
+                document.getElementById('notes-editor').innerHTML = '';
+            }
+
+            if (state.graph.docId === id) {
+                state.graph.docId = null;
+                state.graph.nodes = [];
+                state.graph.edges = [];
+                state.graph.selectedNodeId = null;
+                closeNodeInspector();
+                if (graphAnimFrame) cancelAnimationFrame(graphAnimFrame);
+                const emptyState = document.getElementById('graph-empty-state');
+                if (emptyState) {
+                    emptyState.style.display = 'flex';
+                    emptyState.innerHTML = `
+                        <div class="w-24 h-24 bg-white dark:bg-neutral-800 rounded-full flex items-center justify-center mb-6 shadow-sm border border-gray-200 dark:border-neutral-700">
+                            <i data-lucide="network" class="w-10 h-10 text-gray-300 dark:text-gray-600"></i>
+                        </div>
+                        <h3 class="text-xl font-medium text-gray-700 dark:text-gray-300 mb-2">No Graph Generated</h3>
+                        <p class="text-sm max-w-md">Select a document on the left and click "Extract Entities" to map its key concepts and relationships.</p>
+                    `;
+                    lucide.createIcons();
+                }
+                const canvas = document.getElementById('knowledge-canvas');
+                if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            }
+
+            renderLibrary();
+            updateDocumentSelectors();
+        }
+
+        async function extractPdfText(doc) {
+            if (doc.fullText) return doc.fullText;
+            try {
+                const pdf = await pdfjsLib.getDocument(doc.fileUrl).promise;
+                let text = "";
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const content = await page.getTextContent();
+                    text += `[Page ${i}]\n${content.items.map(it => it.str).join(' ')}\n\n`;
+                }
+                doc.fullText = text;
+                return text;
+            } catch (e) {
+                console.error('Failed to extract text from', doc.name, e);
+                return "";
+            }
+        }
+
+        // ===================== CUSTOM PDF.JS RENDERER =====================
+        async function openDocument(id) {
+            if (!id) return;
+            const doc = state.documents.find(d => d.id === id);
+            if (!doc) return;
+
+            state.activeDocumentId = id;
+
+            const selectEl = document.getElementById('reader-doc-select');
+            if (selectEl) selectEl.value = id;
+
+            navigate('reader');
+
+            state.currentScale = 1.0;
+            document.getElementById('reader-zoom-level').innerText = '100%';
+            document.getElementById('pdf-empty-state').style.display = 'none';
+
+            const wrapper = document.getElementById('pdf-render-wrapper');
+            const thumbsContainer = document.getElementById('pdf-thumbnails');
+
+            wrapper.style.transform = `scale(${state.currentScale})`;
+            wrapper.innerHTML = '<div class="flex flex-col items-center justify-center py-20 text-gray-400 w-full"><i data-lucide="loader-2" class="w-10 h-10 animate-spin text-brown mb-4"></i>Rendering PDF...</div>';
+            thumbsContainer.innerHTML = '';
+            lucide.createIcons();
+
+            const nativeViewer = document.getElementById('native-pdf-viewer');
+            if (nativeViewer) nativeViewer.src = doc.fileUrl;
+
+            loadNotesForDocument(doc);
+            updateReadOnlyUI(doc);
+
+            try {
+                const pdf = await pdfjsLib.getDocument(doc.fileUrl).promise;
+                document.getElementById('reader-page-num').innerText = `1 / ${pdf.numPages}`;
+                wrapper.innerHTML = '';
+
+                let fullText = "";
+
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+
+                    const scale = 1.5;
+                    const viewport = page.getViewport({ scale: scale });
+
+                    const pageContainer = document.createElement('div');
+                    pageContainer.className = 'relative bg-white shadow-md mx-auto';
+                    pageContainer.style.width = `${viewport.width}px`;
+                    pageContainer.style.height = `${viewport.height}px`;
+
+                    const canvas = document.createElement('canvas');
+                    canvas.className = 'absolute top-0 left-0';
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    pageContainer.appendChild(canvas);
+
+                    const textLayerDiv = document.createElement('div');
+                    textLayerDiv.className = 'textLayer';
+                    textLayerDiv.style.width = `${viewport.width}px`;
+                    textLayerDiv.style.height = `${viewport.height}px`;
+                    textLayerDiv.style.setProperty('--scale-factor', scale);
+                    pageContainer.appendChild(textLayerDiv);
+
+                    wrapper.appendChild(pageContainer);
+
+                    await page.render({
+                        canvasContext: canvas.getContext('2d'),
+                        viewport: viewport
+                    }).promise;
+
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(' ');
+                    fullText += `[Page ${pageNum}]\n${pageText}\n\n`;
+
+                    pdfjsLib.renderTextLayer({
+                        textContent: textContent,
+                        container: textLayerDiv,
+                        viewport: viewport,
+                        textDivs: []
+                    });
+
+                    // Thumbnail
+                    const thumbScale = 0.2;
+                    const thumbViewport = page.getViewport({ scale: thumbScale });
+
+                    const thumbWrapper = document.createElement('div');
+                    thumbWrapper.className = 'w-full mb-4 bg-white border border-gray-300 dark:border-gray-700 cursor-pointer hover:border-brown dark:hover:border-darkAccent shadow-sm transition-colors flex flex-col items-center group p-1';
+                    thumbWrapper.onclick = () => pageContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                    const thumbCanvas = document.createElement('canvas');
+                    thumbCanvas.className = 'w-full h-auto shadow-sm';
+                    thumbCanvas.width = thumbViewport.width;
+                    thumbCanvas.height = thumbViewport.height;
+                    thumbWrapper.appendChild(thumbCanvas);
+
+                    const label = document.createElement('div');
+                    label.className = 'text-center text-[10px] text-gray-500 py-2 font-medium group-hover:text-brown transition-colors';
+                    label.innerText = `Page ${pageNum}`;
+                    thumbWrapper.appendChild(label);
+
+                    thumbsContainer.appendChild(thumbWrapper);
+
+                    page.render({
+                        canvasContext: thumbCanvas.getContext('2d'),
+                        viewport: thumbViewport
+                    });
+                }
+
+                doc.fullText = fullText;
+            } catch (e) {
+                console.error("PDF Rendering Error: ", e);
+                wrapper.innerHTML = `<div class="text-red-500 p-8 text-center bg-red-50 border border-red-200 rounded mx-auto max-w-md mt-10">Error loading PDF. Please ensure the file is valid.</div>`;
+            }
+        }
+
+        function zoomPDF(direction) {
+            if (!state.activeDocumentId) return;
+            state.currentScale += direction;
+            if (state.currentScale < 0.5) state.currentScale = 0.5;
+            if (state.currentScale > 3.0) state.currentScale = 3.0;
+
+            document.getElementById('pdf-render-wrapper').style.transform = `scale(${state.currentScale})`;
+            document.getElementById('reader-zoom-level').innerText = `${Math.round(state.currentScale * 100)}%`;
+        }
+
+        // ===================== READ-ONLY MODE =====================
+        function toggleReadOnly() {
+            const doc = getActiveDocument();
+            if (!doc) return;
+            doc.readOnly = !doc.readOnly;
+            updateReadOnlyUI(doc);
+        }
+
+        function updateReadOnlyUI(doc) {
+            const editor = document.getElementById('notes-editor');
+            const btn = document.getElementById('readonly-toggle-btn');
+            const icon = document.getElementById('readonly-toggle-icon');
+            const label = document.getElementById('readonly-toggle-label');
+            const autoDraftBtn = document.getElementById('auto-draft-btn');
+            
+            const wrapper = document.getElementById('pdf-render-wrapper');
+            const nativeViewer = document.getElementById('native-pdf-viewer');
+            const zoomControls = document.getElementById('zoom-controls-container');
+            const leftSidebar = document.getElementById('pdf-left-sidebar');
+            const resizerLeft = document.getElementById('resizer-left');
+
+            const isReadOnly = !!(doc && doc.readOnly);
+            
+            if (isReadOnly) {
+                if (wrapper) wrapper.classList.add('hidden');
+                if (nativeViewer) {
+                    nativeViewer.classList.remove('hidden');
+                    if (nativeViewer.src !== doc.fileUrl) nativeViewer.src = doc.fileUrl;
+                }
+                if (zoomControls) zoomControls.classList.add('opacity-30', 'pointer-events-none');
+                if (leftSidebar) leftSidebar.style.display = 'none';
+                if (resizerLeft) resizerLeft.style.display = 'none';
+            } else {
+                if (wrapper) wrapper.classList.remove('hidden');
+                if (nativeViewer) {
+                    nativeViewer.classList.add('hidden');
+                    nativeViewer.src = ''; 
+                }
+                if (zoomControls) zoomControls.classList.remove('opacity-30', 'pointer-events-none');
+                if (leftSidebar) leftSidebar.style.display = '';
+                if (resizerLeft) resizerLeft.style.display = '';
+            }
+
+            editor.contentEditable = isReadOnly ? 'false' : 'true';
+            editor.classList.toggle('opacity-60', isReadOnly);
+            editor.classList.toggle('cursor-not-allowed', isReadOnly);
+
+            if (autoDraftBtn) {
+                autoDraftBtn.disabled = false; 
+            }
+
+            if (btn) {
+                btn.classList.toggle('bg-brown', isReadOnly);
+                btn.classList.toggle('text-white', isReadOnly);
+                btn.classList.toggle('dark:bg-darkAccent', isReadOnly);
+                btn.classList.toggle('border-brown', isReadOnly);
+            }
+            if (icon) icon.setAttribute('data-lucide', isReadOnly ? 'lock' : 'unlock');
+            if (label) label.innerText = isReadOnly ? 'Read Only' : 'Editable';
+            lucide.createIcons();
+        }
+
+        // ===================== HIGHLIGHT & NOTES =====================
+        function handleSelectionChange() {
+            if (state.currentView !== 'reader') return;
+
+            const tooltip = document.getElementById('highlight-tooltip');
+            const doc = getActiveDocument();
+
+            if (doc && doc.readOnly) {
+                tooltip.classList.add('hidden');
+                return;
+            }
+
+            const selection = window.getSelection();
+
+            if (!selection.isCollapsed && selection.toString().trim().length > 0) {
+                const range = selection.getRangeAt(0);
+                const rect = range.getBoundingClientRect();
+
+                tooltip.style.left = `${rect.left + (rect.width / 2) - 60}px`;
+                tooltip.style.top = `${rect.top - 40}px`;
+                tooltip.classList.remove('hidden');
+            } else {
+                tooltip.classList.add('hidden');
+            }
+        }
+
+        function addHighlightToNotes() {
+            const doc = getActiveDocument();
+            if (doc && doc.readOnly) return;
+
+            const text = window.getSelection().toString().trim();
+            if (!text) return;
+
+            const editor = document.getElementById('notes-editor');
+
+            const highlightHtml = `<blockquote class="border-l-4 border-brown pl-3 my-4 italic text-gray-700 bg-yellow-50 dark:bg-yellow-900/20 dark:text-gray-300 p-3 rounded shadow-sm text-sm">"${escapeHTML(text)}"</blockquote><p><br></p>`;
+            editor.insertAdjacentHTML('beforeend', highlightHtml);
+
+            document.getElementById('highlight-tooltip').classList.add('hidden');
+            window.getSelection().removeAllRanges();
+
+            saveActiveNotes();
+            switchReaderTab('notes');
+        }
+
+        function loadNotesForDocument(doc) {
+            const editor = document.getElementById('notes-editor');
+            editor.innerHTML = (doc.notesHTML && doc.notesHTML.trim()) ? doc.notesHTML : '';
+        }
+
+        function saveActiveNotes() {
+            const doc = getActiveDocument();
+            if (!doc) return;
+            doc.notesHTML = document.getElementById('notes-editor').innerHTML;
+        }
+
+        async function autoDraftNote() {
+            const doc = getActiveDocument();
+            if (!doc) {
+                alert("Please open a document first to draft notes based on it.");
+                return;
+            }
+
+            const editor = document.getElementById('notes-editor');
+            const originalText = editor.innerHTML;
+            editor.innerHTML = `<p class="text-gray-400 italic">✨ Drafting research notes for "${escapeHTML(doc.name)}"...</p>`;
+
+            const sourceText = doc.fullText || await extractPdfText(doc);
+            const excerpt = sourceText || '';
+
+            const prompt = excerpt
+                ? `Based on the following extracted text from the paper "${doc.name}", write a structured research note grounded strictly in this content. Include a short title, a 2-3 sentence summary of the main contribution, and bullet points for key methodology and findings.\n\n---\n${excerpt}\n---\n\nFormat as plain HTML using only <h2>, <p>, and <ul>/<li> tags with Tailwind classes like 'text-xl font-bold mb-2', 'mb-4', 'list-disc pl-5'. Do not use markdown backticks. Return ONLY the raw HTML.`
+                : `Write a brief, structured research note/summary based on the topic/paper: "${doc.name}". Include a title, abstract summary, and bullet points for key methodologies or points. Format as plain HTML with <h2>, <p>, and <ul> tags. Add appropriate Tailwind classes like 'text-xl font-bold mb-2', 'mb-4', 'list-disc pl-5'. Do not use markdown backticks. Return ONLY the raw HTML.`;
+
+            try {
+                const responseText = await callGeminiAPI(prompt);
+                if (responseText && responseText.startsWith("Error:")) {
+                    editor.innerHTML = originalText;
+                    alert(responseText);
+                    return;
+                }
+                const cleanHTML = responseText.replace(/```html/gi, '').replace(/```/g, '');
+                editor.innerHTML = cleanHTML;
+                saveActiveNotes();
+            } catch (e) {
+                editor.innerHTML = originalText;
+                alert("Failed to draft note.");
+            }
+        }
+
+        // ===================== CROSS-APP DOCUMENT SELECTORS =====================
+        function updateDocumentSelectors() {
+            const docOptions = state.documents.map(d => `<option value="${d.id}">${escapeHTML(d.name)}</option>`).join('');
+
+            // 1. PDF Reader Toolbar
+            const readerSelect = document.getElementById('reader-doc-select');
+            if (readerSelect) {
+                readerSelect.innerHTML = state.documents.length
+                    ? `<option value="">Switch document...</option>${docOptions}`
+                    : `<option value="">No Document Selected</option>`;
+                if (state.activeDocumentId) readerSelect.value = state.activeDocumentId;
+            }
+
+            // 2. Compare Papers Dropdowns
+            const comp1 = document.getElementById('compare-doc-1');
+            const comp2 = document.getElementById('compare-doc-2');
+            if (comp1) comp1.innerHTML = `<option value="">Select Paper A...</option>${docOptions}`;
+            if (comp2) comp2.innerHTML = `<option value="">Select Paper B...</option>${docOptions}`;
+
+            // 3. Knowledge Graph Selector
+            const graphSelect = document.getElementById('graph-doc-select');
+            if (graphSelect) {
+                const prevVal = graphSelect.value;
+                graphSelect.innerHTML = `<option value="">Select a document...</option>${docOptions}`;
+                if (state.documents.some(d => d.id === prevVal)) graphSelect.value = prevVal;
+            }
+
+            // 4. Podcast & Citations Checkboxes
+            const checkboxes = state.documents.map(d => `
+                <label class="flex items-center space-x-3 cursor-pointer p-2 hover:bg-white dark:hover:bg-neutral-800 rounded transition-colors border border-transparent hover:border-taupe dark:hover:border-darkBorder">
+                    <input type="checkbox" value="${d.id}" class="rounded text-brown focus:ring-brown bg-white dark:bg-neutral-900 border-gray-300 dark:border-gray-700 w-4 h-4">
+                    <span class="truncate text-gray-800 dark:text-gray-200">${escapeHTML(d.name)}</span>
+                </label>
+            `).join('');
+            const emptyState = `<p class="text-xs italic text-center text-gray-500 py-2">No documents uploaded.</p>`;
+
+            const podList = document.getElementById('podcast-doc-list');
+            if (podList) podList.innerHTML = state.documents.length ? checkboxes : emptyState;
+
+            const citList = document.getElementById('citations-doc-list');
+            if (citList) citList.innerHTML = state.documents.length ? checkboxes : emptyState;
+        }
+
+        // ===================== PDF READER TABS =====================
+        function switchReaderTab(tabId) {
+            const copilotTab = document.getElementById('tab-copilot');
+            const notesTab = document.getElementById('tab-notes');
+            const copilotPanel = document.getElementById('panel-copilot');
+            const notesPanel = document.getElementById('panel-notes');
+
+            if (tabId === 'copilot') {
+                copilotTab.classList.add('border-brown', 'dark:border-darkAccent', 'text-brown', 'dark:text-darkAccent');
+                copilotTab.classList.remove('border-transparent', 'text-gray-500');
+                notesTab.classList.remove('border-brown', 'dark:border-darkAccent', 'text-brown', 'dark:text-darkAccent');
+                notesTab.classList.add('border-transparent', 'text-gray-500');
+                copilotPanel.classList.remove('hidden');
+                notesPanel.classList.add('hidden');
+            } else {
+                notesTab.classList.add('border-brown', 'dark:border-darkAccent', 'text-brown', 'dark:text-darkAccent');
+                notesTab.classList.remove('border-transparent', 'text-gray-500');
+                copilotTab.classList.remove('border-brown', 'dark:border-darkAccent', 'text-brown', 'dark:text-darkAccent');
+                copilotTab.classList.add('border-transparent', 'text-gray-500');
+                notesPanel.classList.remove('hidden');
+                copilotPanel.classList.add('hidden');
+            }
+        }
+
+        // ===================== GEMINI AI CORE =====================
+        async function callGeminiAPI(promptText, options = {}) {
+            const { jsonMode = false, systemInstruction = DEFAULT_SYSTEM_INSTRUCTION } = options;
+
+            const activeKey = localStorage.getItem('researchai_key') || sessionStorage.getItem('researchai_key') || apiKey;
+            if (!activeKey) {
+                return "Error: No Gemini API key found. Please log in again with your API key.";
+            }
+
+            const tryModels = [
+                GEMINI_MODEL,
+                'gemini-2.5-flash',
+                'gemini-1.5-flash-latest', 
+                'gemini-1.5-flash', 
+                'gemini-1.5-pro-latest',
+                'gemini-1.5-pro'
+            ];
+            
+            let lastError = "Unknown Error";
+
+            const finalPrompt = systemInstruction ? `[System Instruction: ${systemInstruction}]\n\n${promptText}` : promptText;
+            
+            const payload = {
+                contents: [{ parts: [{ text: finalPrompt }] }]
+            };
+            
+            if (jsonMode) {
+                payload.generationConfig = { responseMimeType: 'application/json' };
+            }
+
+            for (const modelName of tryModels) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(activeKey)}`;
+                
+                let retries = 2;
+                let delay = 1000;
+                
+                while (retries > 0) {
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            const errData = await response.text();
+                            if (response.status === 404) {
+                                lastError = `Model ${modelName} not found (404).`;
+                                break; 
+                            }
+                            if (response.status === 429) {
+                                // Extract wait time from Google's exact error message
+                                let waitTime = 10000; // default 10 seconds
+                                const match = errData.match(/retry in (\d+\.?\d*)s/i);
+                                if (match && match[1]) {
+                                    waitTime = Math.ceil(parseFloat(match[1]) * 1000) + 1500; // add 1.5s buffer
+                                }
+                                console.warn(`Rate limit hit (429) on ${modelName}. Waiting ${waitTime/1000}s...`);
+                                
+                                retries--;
+                                if (retries === 0) {
+                                     return `Error: Rate limit exceeded (429). Google's free tier restricts request frequency. Please wait a minute and try again.`;
+                                }
+                                
+                                await new Promise(res => setTimeout(res, waitTime));
+                                continue; // Immediately try the same model again after waiting
+                            }
+                            if (response.status >= 400 && response.status < 500) {
+                                return `Error: API rejected request on ${modelName} (${response.status}). Details: ${errData}`;
+                            }
+                            throw new Error(`API Error: ${response.status} - ${errData}`);
+                        }
+
+                        const data = await response.json();
+                        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                        if (text === undefined) {
+                            const blockReason = data.promptFeedback?.blockReason;
+                            return `Error: Request blocked (${blockReason || 'Unknown'}). Please rephrase.`;
+                        }
+                        return text;
+                    } catch (error) {
+                        console.error(`Gemini Request Failed (${modelName}):`, error);
+                        lastError = error.message;
+                        retries--;
+                        if (retries === 0) {
+                             break; // exhausted retries for this model, move to fallback model
+                        }
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                    }
+                }
+            }
+            
+            return `Error: Connection failed or invalid API key. (Details: ${lastError})`;
+        }
+
+        async function submitChat(chatType) {
+            const inputEl = document.getElementById('copilot-input');
+            const messagesEl = document.getElementById('copilot-messages');
+
+            const prompt = inputEl.value.trim();
+            if (!prompt) return;
+
+            inputEl.value = '';
+
+            const userMsgHtml = `
+                <div class="flex justify-end animate-fade-in">
+                    <div class="bg-brown text-white p-3 rounded-xl rounded-tr-none max-w-[85%] text-xs shadow-md">
+                        ${escapeHTML(prompt)}
+                    </div>
+                </div>
+            `;
+            messagesEl.insertAdjacentHTML('beforeend', userMsgHtml);
+
+            const loadingId = 'loading-' + Date.now();
+            const loadingHtml = `
+                <div class="flex justify-start animate-fade-in" id="${loadingId}">
+                    <div class="bg-gray-100 dark:bg-neutral-800 p-3.5 rounded-xl rounded-tl-none border border-gray-200 dark:border-neutral-700 flex items-center space-x-1.5">
+                        <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay:0ms"></span>
+                        <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay:150ms"></span>
+                        <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay:300ms"></span>
+                    </div>
+                </div>
+            `;
+            messagesEl.insertAdjacentHTML('beforeend', loadingHtml);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+
+            let fullPrompt = prompt;
+            const doc = getActiveDocument();
+            if (doc) {
+                const sourceText = doc.fullText || await extractPdfText(doc);
+                if (sourceText) {
+                    const docExcerpt = sourceText.substring(0, 30000);
+                    fullPrompt = `You are an AI Copilot analyzing the document "${doc.name}". Here is the extracted text from the document:\n\n---\n${docExcerpt}\n---\n\nUser Question: ${prompt}`;
+                } else {
+                    fullPrompt = `Regarding the document "${doc.name}": ${prompt}`;
+                }
+            }
+
+            const responseText = await callGeminiAPI(fullPrompt);
+
+            const loadingEl = document.getElementById(loadingId);
+            if (loadingEl) loadingEl.remove();
+
+            const formattedText = formatMarkdown(responseText);
+            const isError = responseText.startsWith("Error:");
+            const bgClass = isError ? "bg-red-50 dark:bg-red-900/20 border border-red-200 text-red-600 dark:text-red-400" : "bg-gray-100 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 text-gray-800 dark:text-gray-200";
+
+            const aiMsgHtml = `
+                <div class="flex justify-start animate-fade-in">
+                    <div class="${bgClass} p-4 rounded-xl rounded-tl-none text-xs leading-relaxed">
+                        ${formattedText}
+                    </div>
+                </div>
+            `;
+            messagesEl.insertAdjacentHTML('beforeend', aiMsgHtml);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        // ===================== AI PODCAST (real audio + synced transcript) =====================
+        function loadVoicesAsync() {
+            return new Promise(resolve => {
+                let voices = speechSynthesis.getVoices();
+                if (voices.length) {
+                    resolve(voices);
+                    return;
+                }
+                speechSynthesis.onvoiceschanged = () => resolve(speechSynthesis.getVoices());
+                setTimeout(() => resolve(speechSynthesis.getVoices()), 1000);
+            });
+        }
+
+        async function generatePodcastTranscript() {
+            const checkboxes = document.querySelectorAll('#podcast-doc-list input[type="checkbox"]:checked');
+            if (checkboxes.length === 0) {
+                alert("Please select at least one document for the podcast.");
+                return;
+            }
+
+            stopPodcast();
+
+            const selectedDocs = Array.from(checkboxes)
+                .map(cb => state.documents.find(d => d.id === cb.value))
+                .filter(Boolean);
+
+            const transcriptArea = document.getElementById('podcast-transcript-area');
+            transcriptArea.innerHTML = `<div class="flex items-center justify-center h-full w-full"><div class="flex flex-col items-center text-gray-500"><i data-lucide="loader-2" class="w-8 h-8 text-brown mb-2 animate-spin"></i><p>Synthesizing audio script for ${selectedDocs.length} document(s)...</p></div></div>`;
+            lucide.createIcons();
+
+            document.getElementById('podcast-title').innerText = selectedDocs.length === 1
+                ? selectedDocs[0].name
+                : `Deep Dive: ${selectedDocs.length} Papers`;
+            document.getElementById('podcast-subtitle').innerText = 'AI generated discussion';
+
+            let combinedContext = "";
+            for (const doc of selectedDocs) {
+                const text = doc.fullText || await extractPdfText(doc);
+                combinedContext += `\n\n=== Source: "${doc.name}" ===\n${(text || '').substring(0, 9000)}`;
+            }
+
+            const prompt = `You are writing a podcast script for two hosts, Alice and Bob, discussing the research paper(s) below based strictly on their actual content. Make it natural, educational, and insightful, referencing specific ideas from the text. Produce 10-16 dialogue turns, alternating naturally between hosts (not necessarily strictly alternating every single line).
+
+Return STRICT JSON only, matching this schema:
+{"episode_title": "short episode title", "lines": [{"speaker": "Alice", "text": "..."}, {"speaker": "Bob", "text": "..."}]}
+
+Do not include anything outside the JSON object.
+
+Source material:
+${combinedContext.substring(0, 28000)}`;
+
+            const responseText = await callGeminiAPI(prompt, {
+                jsonMode: false,
+                systemInstruction: "You are a podcast scriptwriter for an academic research podcast. You only output valid JSON and ground every line in the supplied source material."
+            });
+            
+            if (responseText && responseText.startsWith("Error:")) {
+                transcriptArea.innerHTML = `<p class="text-red-500 p-4 font-medium">${escapeHTML(responseText)}</p>`;
+                return;
+            }
+            
+            const data = parseAIJSON(responseText);
+
+            if (!data || !Array.isArray(data.lines) || data.lines.length === 0) {
+                transcriptArea.innerHTML = `<p class="text-red-500 p-4">Failed to generate podcast. The AI output was invalid. Please try again.</p>`;
+                return;
+            }
+
+            state.podcast.script = data.lines.filter(l => l && l.text && l.speaker);
+            state.podcast.index = 0;
+            state.podcast.playing = false;
+
+            if (data.episode_title) document.getElementById('podcast-title').innerText = data.episode_title;
+
+            renderPodcastTranscript();
+            updatePodcastProgress();
+            setPlayIcon(false);
+
+            document.getElementById('podcast-total-time').innerText = formatTime(estimatePodcastDuration());
+            document.getElementById('podcast-current-time').innerText = '00:00';
+        }
+
+        function renderPodcastTranscript() {
+            const transcriptArea = document.getElementById('podcast-transcript-area');
+            transcriptArea.innerHTML = state.podcast.script.map((line, i) => {
+                const isAlice = isAliceSpeaker(line.speaker);
+                const initial = (line.speaker.trim().charAt(0) || '?').toUpperCase();
+                const bg = isAlice ? 'bg-blue-100 text-blue-600' : 'bg-green-100 text-green-600';
+                return `
+                    <div class="flex mb-2 p-2 rounded-lg cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-neutral-800/50 podcast-line" id="podcast-line-${i}" onclick="seekToLine(${i})">
+                        <div class="w-10 h-10 rounded-full ${bg} flex items-center justify-center font-bold mr-4 shrink-0 shadow-sm">${escapeHTML(initial)}</div>
+                        <div class="flex-1">
+                            <p class="font-semibold text-gray-900 dark:text-white mb-1">${escapeHTML(line.speaker)}</p>
+                            <p class="text-gray-700 dark:text-gray-300 leading-relaxed">${escapeHTML(line.text)}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function isAliceSpeaker(speaker) {
+            return (speaker || '').toLowerCase().includes('alice');
+        }
+
+        function estimatePodcastDuration() {
+            const wordsPerSecond = 2.4; 
+            return state.podcast.script.reduce((sum, l) => sum + (l.text.split(/\s+/).length / wordsPerSecond), 0);
+        }
+
+        function setPlayIcon(playing) {
+            const icon = document.getElementById('podcast-play-icon');
+            if (icon) {
+                icon.setAttribute('data-lucide', playing ? 'pause' : 'play');
+                icon.classList.toggle('ml-1', !playing);
+                lucide.createIcons();
+            }
+            document.querySelectorAll('#podcast-audio-bars .audio-bar').forEach(bar => {
+                bar.style.animationPlayState = playing ? 'running' : 'paused';
+            });
+        }
+
+        function togglePodcastPlay() {
+            if (!state.podcast.script.length) {
+                alert('Generate a podcast transcript first.');
+                return;
+            }
+            if (state.podcast.playing) {
+                pausePodcast();
+            } else {
+                playPodcast();
+            }
+        }
+
+        function playPodcast() {
+            if (!('speechSynthesis' in window)) {
+                alert("Your browser doesn't support spoken audio. You can still read the transcript above.");
+                return;
+            }
+            state.podcast.playing = true;
+            setPlayIcon(true);
+            speakCurrentLine();
+        }
+
+        function pausePodcast() {
+            state.podcast.playing = false;
+            podcastGen++;
+            speechSynthesis.cancel();
+            setPlayIcon(false);
+        }
+
+        function stopPodcast() {
+            state.podcast.playing = false;
+            state.podcast.index = 0;
+            podcastGen++;
+            if ('speechSynthesis' in window) speechSynthesis.cancel();
+            setPlayIcon(false);
+        }
+
+        function speakCurrentLine() {
+            const i = state.podcast.index;
+            const lines = state.podcast.script;
+            if (i < 0 || i >= lines.length) {
+                state.podcast.playing = false;
+                setPlayIcon(false);
+                return;
+            }
+
+            highlightPodcastLine(i);
+            podcastGen++;
+            const myGen = podcastGen;
+
+            const line = lines[i];
+            const utterance = new SpeechSynthesisUtterance(line.text.replace(/\bAI\b/g, 'A. I.').replace(/\bML\b/g, 'M. L.'));
+            const voice = pickVoiceFor(line.speaker);
+            if (voice) utterance.voice = voice;
+            utterance.pitch = isAliceSpeaker(line.speaker) ? 1.08 : 0.88;
+            utterance.rate = 1.0;
+
+            utterance.onend = () => {
+                if (myGen !== podcastGen) return; 
+                if (!state.podcast.playing) return;
+                state.podcast.index++;
+                updatePodcastProgress();
+                speakCurrentLine();
+            };
+            utterance.onerror = () => {
+                if (myGen !== podcastGen) return;
+                state.podcast.index++;
+                speakCurrentLine();
+            };
+
+            speechSynthesis.speak(utterance);
+        }
+
+        function pickVoiceFor(speaker) {
+            if (!availableVoices.length) availableVoices = speechSynthesis.getVoices();
+            
+            const premiumAlice = availableVoices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha'));
+            const premiumBob = availableVoices.find(v => v.name.includes('Google UK English Male') || v.name.includes('Daniel') || v.name.includes('Alex'));
+            
+            const fallbackVoices = availableVoices.filter(v => v.lang && v.lang.startsWith('en'));
+            
+            if (isAliceSpeaker(speaker)) {
+                return premiumAlice || fallbackVoices[0] || null;
+            } else {
+                return premiumBob || fallbackVoices[1] || fallbackVoices[0] || null;
+            }
+        }
+
+        function skipPodcast(direction) {
+            if (!state.podcast.script.length) return;
+            podcastGen++;
+            speechSynthesis.cancel();
+            state.podcast.index = Math.max(0, Math.min(state.podcast.script.length - 1, state.podcast.index + direction));
+            updatePodcastProgress();
+            if (state.podcast.playing) {
+                setTimeout(speakCurrentLine, 60); 
+            } else {
+                highlightPodcastLine(state.podcast.index);
+            }
+        }
+
+        function seekToLine(i) {
+            if (!state.podcast.script.length) return;
+            podcastGen++;
+            speechSynthesis.cancel();
+            state.podcast.index = i;
+            updatePodcastProgress();
+            if (state.podcast.playing) {
+                setTimeout(speakCurrentLine, 60);
+            } else {
+                highlightPodcastLine(i);
+            }
+        }
+
+        function highlightPodcastLine(i) {
+            document.querySelectorAll('.podcast-line').forEach(el => {
+                el.classList.remove('bg-beige', 'dark:bg-neutral-800', 'ring-2', 'ring-brown/40');
+            });
+            const el = document.getElementById(`podcast-line-${i}`);
+            if (el) {
+                el.classList.add('bg-beige', 'dark:bg-neutral-800', 'ring-2', 'ring-brown/40');
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function updatePodcastProgress() {
+            const total = state.podcast.script.length;
+            if (!total) return;
+            const pct = (state.podcast.index / total) * 100;
+            const fill = document.getElementById('podcast-progress-fill');
+            if (fill) fill.style.width = `${pct}%`;
+
+            const elapsedSec = state.podcast.script.slice(0, state.podcast.index)
+                .reduce((sum, l) => sum + (l.text.split(/\s+/).length / 2.4), 0);
+            const currentTimeEl = document.getElementById('podcast-current-time');
+            if (currentTimeEl) currentTimeEl.innerText = formatTime(elapsedSec);
+        }
+
+        // ===================== KNOWLEDGE GRAPH =====================
+        function toggleGraphFilter(type, isVisible) {
+            state.graph.filters[type] = isVisible;
+            if (state.graph.selectedNodeId) {
+                const selNode = state.graph.nodes.find(n => n.id === state.graph.selectedNodeId);
+                if (selNode && !state.graph.filters[selNode.type]) {
+                    closeNodeInspector();
+                }
+            }
+        }
+
+        function exportGraphPNG() {
+            const canvas = document.getElementById('knowledge-canvas');
+            if (!canvas || state.graph.nodes.length === 0) {
+                alert("Please generate a graph first.");
+                return;
+            }
+            const link = document.createElement('a');
+            link.download = `Knowledge_Graph_${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        async function generateKnowledgeGraph(docId) {
+            if (!docId) {
+                alert("Please select a document first.");
+                return;
+            }
+            const doc = state.documents.find(d => d.id === docId);
+            if (!doc) return;
+
+            state.graph.docId = docId;
+            closeNodeInspector();
+            
+            const select = document.getElementById('graph-doc-select');
+            if (select) select.value = docId;
+
+            const emptyState = document.getElementById('graph-empty-state');
+            emptyState.style.display = 'flex';
+            emptyState.innerHTML = `<div class="flex flex-col items-center"><i data-lucide="loader-2" class="w-10 h-10 animate-spin text-brown mb-4"></i><p class="text-sm">Extracting concepts from "${escapeHTML(doc.name)}"...</p></div>`;
+            lucide.createIcons();
+
+            const sourceText = doc.fullText || await extractPdfText(doc);
+            const excerpt = (sourceText || '').substring(0, 30000);
+
+            if (!excerpt) {
+                emptyState.innerHTML = `<p class="text-sm text-red-500 max-w-md text-center">Couldn't read text from this document.</p>`;
+                return;
+            }
+
+            const prompt = `Analyze the following academic paper text and extract a knowledge graph. Look for core concepts, specific named methods/algorithms, named datasets, specific authors, and the paper itself.
+
+Return STRICT JSON only, matching this schema:
+{"nodes": [{"id": "short unique slug", "label": "short display name", "type": "concept" | "author" | "paper" | "method" | "dataset"}], "edges": [{"source": "node id", "target": "node id", "label": "short relationship"}]}
+
+Rules:
+- One node of type "paper" representing this exact document.
+- 8-15 "concept" nodes (important ideas/domains).
+- 2-5 "method" nodes (specific algorithms/techniques).
+- 1-3 "dataset" nodes (data sources mentioned).
+- Extract "author" nodes only if specific author names are prominent.
+- Edges must connect these elements logically.
+
+Paper text:
+---
+${excerpt}
+---`;
+
+            const responseText = await callGeminiAPI(prompt, {
+                jsonMode: false,
+                systemInstruction: "You are an advanced knowledge graph extractor. You only output valid JSON."
+            });
+            
+            if (responseText && responseText.startsWith("Error:")) {
+                emptyState.innerHTML = `<p class="text-sm text-red-500 max-w-md text-center font-medium">${escapeHTML(responseText)}</p>`;
+                emptyState.style.display = 'flex';
+                return;
+            }
+            
+            const data = parseAIJSON(responseText);
+
+            if (!data || !Array.isArray(data.nodes) || data.nodes.length === 0) {
+                emptyState.innerHTML = `<p class="text-sm text-red-500 max-w-md text-center">Couldn't generate a knowledge graph for this document. The AI output was invalid. Please try again.</p>`;
+                emptyState.style.display = 'flex';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            initGraphLayout(data.nodes, data.edges || []);
+        }
+
+        function initGraphLayout(nodes, edges) {
+            const canvas = document.getElementById('knowledge-canvas');
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+
+            const validIds = new Set(nodes.map(n => n.id));
+            const cleanEdges = edges.filter(e => validIds.has(e.source) && validIds.has(e.target));
+
+            state.graph.nodes = nodes.map(n => ({
+                ...n,
+                x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+                y: canvas.height / 2 + (Math.random() - 0.5) * 200,
+                vx: 0,
+                vy: 0
+            }));
+            state.graph.edges = cleanEdges;
+            state.graph.zoom = 1;
+            state.graph.offsetX = 0;
+            state.graph.offsetY = 0;
+            state.graph.selectedNodeId = null;
+
+            if (graphAnimFrame) cancelAnimationFrame(graphAnimFrame);
+            runGraphSimulation(220);
+        }
+
+        function nodeColor(type) {
+            const isDark = document.documentElement.classList.contains('dark');
+            if (type === 'author') return isDark ? '#a8a29e' : '#78716c'; 
+            if (type === 'paper') return isDark ? '#C19A6B' : '#8C6B4A'; 
+            if (type === 'method') return isDark ? '#c084fc' : '#8b5cf6'; 
+            if (type === 'dataset') return isDark ? '#2dd4bf' : '#0ea5e9'; 
+            return isDark ? '#94a3b8' : '#64748b'; 
+        }
+
+        function nodeRadius(n) {
+            return n.type === 'paper' ? 28 : (n.type === 'author' || n.type === 'dataset' ? 18 : 14);
+        }
+
+        function runGraphSimulation(stepsRemaining) {
+            const canvas = document.getElementById('knowledge-canvas');
+            if (!canvas || !document.getElementById('view-graph').classList.contains('active')) return;
+
+            const ctx = canvas.getContext('2d');
+            
+            const visibleNodes = state.graph.nodes.filter(n => state.graph.filters[n.type] !== false);
+            const visibleIds = new Set(visibleNodes.map(n => n.id));
+            const visibleEdges = state.graph.edges.filter(e => visibleIds.has(e.source) && visibleIds.has(e.target));
+
+            const W = canvas.width, H = canvas.height;
+            const cooling = Math.max(stepsRemaining / 220, 0.05);
+
+            for (let i = 0; i < visibleNodes.length; i++) {
+                for (let j = i + 1; j < visibleNodes.length; j++) {
+                    const a = visibleNodes[i], b = visibleNodes[j];
+                    const dx = a.x - b.x, dy = a.y - b.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                    const force = 4500 / (dist * dist);
+                    const fx = (dx / dist) * force, fy = (dy / dist) * force;
+                    a.vx += fx; a.vy += fy;
+                    b.vx -= fx; b.vy -= fy;
+                }
+            }
+
+            visibleEdges.forEach(e => {
+                const a = visibleNodes.find(n => n.id === e.source);
+                const b = visibleNodes.find(n => n.id === e.target);
+                if (!a || !b) return;
+                const dx = b.x - a.x, dy = b.y - a.y;
+                const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                const force = (dist - 220) * 0.008;
+                const fx = (dx / dist) * force, fy = (dy / dist) * force;
+                a.vx += fx; a.vy += fy;
+                b.vx -= fx; b.vy -= fy;
+            });
+
+            visibleNodes.forEach(n => {
+                n.vx += (W / 2 - n.x) * 0.0008;
+                n.vy += (H / 2 - n.y) * 0.0008;
+                n.vx *= 0.85; n.vy *= 0.85;
+                n.x += n.vx * cooling;
+                n.y += n.vy * cooling;
+                const r = nodeRadius(n);
+                n.x = Math.max(r, Math.min(W - r, n.x));
+                n.y = Math.max(r, Math.min(H - r, n.y));
+            });
+
+            drawGraph(ctx, canvas);
+
+            if (stepsRemaining > 0) {
+                graphAnimFrame = requestAnimationFrame(() => runGraphSimulation(stepsRemaining - 1));
+            } else {
+                graphAnimFrame = requestAnimationFrame(graphIdleLoop);
+            }
+        }
+
+        function graphIdleLoop() {
+            const canvas = document.getElementById('knowledge-canvas');
+            if (!canvas || !document.getElementById('view-graph').classList.contains('active')) return;
+            drawGraph(canvas.getContext('2d'), canvas);
+            graphAnimFrame = requestAnimationFrame(graphIdleLoop);
+        }
+
+        function drawGraph(ctx, canvas) {
+            const isDark = document.documentElement.classList.contains('dark');
+            const bgColor = isDark ? '#0d0d0d' : '#fdfbf7'; 
+            
+            const visibleNodes = state.graph.nodes.filter(n => state.graph.filters[n.type] !== false);
+            const visibleIds = new Set(visibleNodes.map(n => n.id));
+            const visibleEdges = state.graph.edges.filter(e => visibleIds.has(e.source) && visibleIds.has(e.target));
+            
+            const selId = state.graph.selectedNodeId;
+            let connectedIds = new Set();
+            if (selId) {
+                connectedIds.add(selId);
+                visibleEdges.forEach(e => {
+                    if (e.source === selId) connectedIds.add(e.target);
+                    if (e.target === selId) connectedIds.add(e.source);
+                });
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(state.graph.offsetX, state.graph.offsetY);
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.scale(state.graph.zoom, state.graph.zoom);
+            ctx.translate(-canvas.width / 2, -canvas.height / 2);
+
+            // Draw edges
+            ctx.lineWidth = 1.2;
+            visibleEdges.forEach(e => {
+                const a = visibleNodes.find(n => n.id === e.source);
+                const b = visibleNodes.find(n => n.id === e.target);
+                if (!a || !b) return;
+
+                const isConnectedToSelection = !selId || e.source === selId || e.target === selId;
+                if (selId && !isConnectedToSelection) {
+                    ctx.globalAlpha = 0.1;
+                } else {
+                    ctx.globalAlpha = 1.0;
+                }
+
+                ctx.strokeStyle = isDark ? 'rgba(200,200,200,0.2)' : 'rgba(140,107,74,0.3)';
+                if (selId && isConnectedToSelection) {
+                    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.6)' : 'rgba(140,107,74,0.8)';
+                    ctx.lineWidth = 2;
+                } else {
+                    ctx.lineWidth = 1.2;
+                }
+
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+
+                if (e.label && isConnectedToSelection) {
+                    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+                    ctx.font = '10px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    
+                    ctx.lineWidth = 4;
+                    ctx.strokeStyle = bgColor;
+                    ctx.lineJoin = 'round';
+                    ctx.strokeText(e.label, mx, my);
+                    
+                    ctx.fillStyle = isDark ? 'rgba(180,180,180,0.9)' : 'rgba(100,100,100,0.9)';
+                    if (selId && isConnectedToSelection) {
+                        ctx.fillStyle = isDark ? '#ffffff' : '#000000';
+                        ctx.font = 'bold 10px Inter, sans-serif';
+                    }
+                    ctx.fillText(e.label, mx, my);
+                }
+                ctx.globalAlpha = 1.0;
+            });
+
+            // Draw nodes
+            visibleNodes.forEach(n => {
+                const isConnected = !selId || connectedIds.has(n.id);
+                ctx.globalAlpha = isConnected ? 1.0 : 0.15;
+
+                const r = nodeRadius(n);
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+                ctx.fillStyle = nodeColor(n.type);
+                ctx.fill();
+                
+                ctx.lineWidth = n.id === selId ? 3 : 2;
+                ctx.strokeStyle = n.id === selId ? (isDark ? '#ffffff' : '#000000') : (isDark ? '#0d0d0d' : '#fafafa');
+                ctx.stroke();
+
+                ctx.font = n.type === 'paper' || n.id === selId ? 'bold 12px Lora, serif' : '11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                
+                const labelY = n.y + r + 6;
+                const labelText = truncateLabel(n.label, 20);
+
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = bgColor;
+                ctx.lineJoin = 'round';
+                ctx.strokeText(labelText, n.x, labelY);
+                
+                ctx.fillStyle = isDark ? '#e8e3d9' : '#1f2937';
+                if (n.id === selId) ctx.fillStyle = isDark ? '#ffffff' : '#000000';
+                ctx.fillText(labelText, n.x, labelY);
+                
+                ctx.globalAlpha = 1.0;
+            });
+
+            ctx.restore();
+        }
+
+        function truncateLabel(label, max) {
+            if (!label) return '';
+            return label.length > max ? label.substring(0, max - 1) + '…' : label;
+        }
+
+        function zoomGraph(delta) {
+            state.graph.zoom = Math.max(0.4, Math.min(2.5, state.graph.zoom + delta));
+        }
+
+        function initGraphInteractions() {
+            const canvas = document.getElementById('knowledge-canvas');
+            if (!canvas) return;
+
+            function toGraphCoords(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+                const cx = canvas.width / 2, cy = canvas.height / 2;
+                const gx = (x - state.graph.offsetX - cx) / state.graph.zoom + cx;
+                const gy = (y - state.graph.offsetY - cy) / state.graph.zoom + cy;
+                return { x: gx, y: gy };
+            }
+
+            let draggingNode = null;
+            let panning = false;
+            let lastX = 0, lastY = 0;
+            let isDragMovement = false;
+
+            canvas.addEventListener('mousedown', (e) => {
+                isDragMovement = false;
+                const { x, y } = toGraphCoords(e.clientX, e.clientY);
+                
+                const visibleNodes = state.graph.nodes.filter(n => state.graph.filters[n.type] !== false);
+                const hit = visibleNodes.find(n => Math.hypot(n.x - x, n.y - y) <= nodeRadius(n) + 5);
+                
+                if (hit) {
+                    draggingNode = hit;
+                } else {
+                    panning = true;
+                    lastX = e.clientX; lastY = e.clientY;
+                }
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (draggingNode) {
+                    isDragMovement = true;
+                    const { x, y } = toGraphCoords(e.clientX, e.clientY);
+                    draggingNode.x = x;
+                    draggingNode.y = y;
+                    draggingNode.vx = 0;
+                    draggingNode.vy = 0;
+                } else if (panning) {
+                    isDragMovement = true;
+                    state.graph.offsetX += (e.clientX - lastX);
+                    state.graph.offsetY += (e.clientY - lastY);
+                    lastX = e.clientX; lastY = e.clientY;
+                }
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (!isDragMovement && draggingNode) {
+                    // It was a click, open inspector
+                    openNodeInspector(draggingNode);
+                } else if (!isDragMovement && !panning && e.target === canvas) {
+                    // Clicked empty background
+                    closeNodeInspector();
+                }
+                
+                draggingNode = null;
+                panning = false;
+            });
+
+            window.addEventListener('resize', () => {
+                const graphView = document.getElementById('view-graph');
+                if (graphView && graphView.classList.contains('active') && state.graph.nodes.length) {
+                    const container = canvas.parentElement;
+                    canvas.width = container.clientWidth;
+                    canvas.height = container.clientHeight;
+                }
+            });
+        }
+
+        // Graph Analysis Tools
+        function openNodeInspector(node) {
+            state.graph.selectedNodeId = node.id;
+            const inspector = document.getElementById('node-inspector');
+            const typeLabel = document.getElementById('inspector-type');
+            const titleEl = document.getElementById('inspector-title');
+            const edgesList = document.getElementById('inspector-edges');
+
+            const isDark = document.documentElement.classList.contains('dark');
+            let bgClass = 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400';
+            if (node.type === 'paper') bgClass = 'bg-brown/20 text-brown dark:text-darkAccent';
+            if (node.type === 'author') bgClass = 'bg-stone-100 text-stone-600 dark:bg-stone-900 dark:text-stone-400';
+            if (node.type === 'method') bgClass = 'bg-purple-100 text-purple-600 dark:bg-purple-900 dark:text-purple-400';
+            if (node.type === 'dataset') bgClass = 'bg-teal-100 text-teal-600 dark:bg-teal-900 dark:text-teal-400';
+
+            typeLabel.className = `text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded mb-2 inline-block ${bgClass}`;
+            typeLabel.innerText = node.type;
+            titleEl.innerText = node.label;
+
+            // Find connected edges
+            const validIds = new Set(state.graph.nodes.filter(n => state.graph.filters[n.type] !== false).map(n=>n.id));
+            const connections = state.graph.edges.filter(e => 
+                (e.source === node.id || e.target === node.id) && 
+                validIds.has(e.source) && validIds.has(e.target)
+            );
+
+            if (connections.length === 0) {
+                edgesList.innerHTML = '<li class="text-sm text-gray-500 italic">No visible relationships.</li>';
+            } else {
+                edgesList.innerHTML = connections.map(e => {
+                    const isSource = e.source === node.id;
+                    const otherId = isSource ? e.target : e.source;
+                    const otherNode = state.graph.nodes.find(n => n.id === otherId);
+                    if (!otherNode) return '';
+                    
+                    const arrow = isSource ? '→' : '←';
+                    return `
+                        <li class="flex items-start text-sm bg-white/50 dark:bg-neutral-800/50 p-2 rounded border border-taupe/50 dark:border-darkBorder/50 cursor-pointer hover:bg-beige dark:hover:bg-neutral-700" onclick="focusNode('${otherNode.id}')">
+                            <span class="text-gray-400 mr-2 shrink-0">${arrow}</span>
+                            <div>
+                                <span class="text-gray-500 block text-xs mb-0.5 font-medium">${e.label || 'relates to'}</span>
+                                <span class="text-gray-900 dark:text-gray-200 font-semibold">${otherNode.label}</span>
+                            </div>
+                        </li>
+                    `;
+                }).join('');
+            }
+
+            inspector.classList.remove('translate-x-[120%]', 'opacity-0');
+            inspector.classList.add('translate-x-0', 'opacity-100');
+        }
+
+        function focusNode(id) {
+            const node = state.graph.nodes.find(n => n.id === id);
+            if (node && state.graph.filters[node.type] !== false) {
+                openNodeInspector(node);
+            }
+        }
+
+        function closeNodeInspector() {
+            state.graph.selectedNodeId = null;
+            const inspector = document.getElementById('node-inspector');
+            if (inspector) {
+                inspector.classList.add('translate-x-[120%]', 'opacity-0');
+                inspector.classList.remove('translate-x-0', 'opacity-100');
+            }
+        }
+
+        async function runGraphAnalytics() {
+            if (state.graph.nodes.length === 0) {
+                alert("Please generate a knowledge graph first.");
+                return;
+            }
+
+            const panel = document.getElementById('analytics-panel');
+            const content = document.getElementById('analytics-content');
+            
+            panel.classList.remove('hidden');
+            content.innerHTML = `<div class="flex flex-col items-center justify-center py-12"><i data-lucide="loader-2" class="w-8 h-8 text-brown animate-spin mb-4"></i><p class="text-gray-500">AI is analyzing graph topology for insights and research gaps...</p></div>`;
+            lucide.createIcons();
+
+            // Prepare graph subset
+            const graphData = {
+                nodes: state.graph.nodes.map(n => ({ id: n.id, label: n.label, type: n.type })),
+                edges: state.graph.edges.map(e => ({ source: e.source, target: e.target, label: e.label }))
+            };
+
+            const prompt = `Analyze this knowledge graph structure extracted from a research paper. Identify:
+1. The most central/influential concepts based on connections.
+2. Any distinct sub-clusters or groupings of topics.
+3. "Research Gaps" (nodes that are isolated, or logical connections that are noticeably missing between disjointed clusters).
+
+Graph JSON:
+${JSON.stringify(graphData)}
+
+Format your response entirely as clean, visually appealing HTML using Tailwind CSS classes. Use <h4> for headers, <ul> for lists. Do NOT wrap it in markdown blockticks. Return ONLY the raw HTML.`;
+
+            try {
+                const responseText = await callGeminiAPI(prompt);
+                
+                if (responseText && responseText.startsWith("Error:")) {
+                    content.innerHTML = `<p class="text-red-500 text-center py-8 font-medium">${escapeHTML(responseText)}</p>`;
+                    return;
+                }
+                
+                const cleanHTML = responseText.replace(/```html/gi, '').replace(/```/g, '');
+                content.innerHTML = cleanHTML;
+            } catch (e) {
+                content.innerHTML = `<p class="text-red-500 text-center py-8">Failed to generate graph analytics.</p>`;
+            }
+        }
+
+        function closeAnalyticsPanel() {
+            document.getElementById('analytics-panel').classList.add('hidden');
+        }
+
+        // ===================== COMPARE PAPERS =====================
+        async function runAIComparison() {
+            const val1 = document.getElementById('compare-doc-1').value;
+            const val2 = document.getElementById('compare-doc-2').value;
+
+            if (!val1 || !val2) {
+                alert("Please select both Paper A and Paper B to run a comparison.");
+                return;
+            }
+            if (val1 === val2) {
+                alert("Please select two different papers.");
+                return;
+            }
+
+            const doc1 = state.documents.find(d => d.id === val1);
+            const doc2 = state.documents.find(d => d.id === val2);
+
+            const resultsArea = document.getElementById('comparison-results');
+            resultsArea.classList.remove('items-start');
+            resultsArea.classList.add('items-center', 'justify-center');
+            resultsArea.innerHTML = `<div class="flex flex-col items-center justify-center h-full space-y-4 w-full"><i data-lucide="loader-2" class="w-8 h-8 text-brown animate-spin"></i><p>Analyzing cross-paper relationships...</p></div>`;
+            lucide.createIcons();
+
+            const [text1, text2] = await Promise.all([
+                doc1.fullText ? Promise.resolve(doc1.fullText) : extractPdfText(doc1),
+                doc2.fullText ? Promise.resolve(doc2.fullText) : extractPdfText(doc2)
+            ]);
+
+            const prompt = `Compare these two research papers based strictly on their actual extracted content below. Cover: research objective, methodology, key findings, and limitations.
+
+Paper A — "${doc1.name}":
+---
+${(text1 || 'No text could be extracted.').substring(0, 15000)}
+---
+
+Paper B — "${doc2.name}":
+---
+${(text2 || 'No text could be extracted.').substring(0, 15000)}
+---
+
+Format the response entirely as an HTML table using Tailwind classes (e.g. 'border border-taupe', 'p-4', 'bg-beige' for header cells, 'w-full'). Do not use markdown backticks. Return ONLY the HTML block, no surrounding commentary.`;
+
+            try {
+                const responseText = await callGeminiAPI(prompt);
+                
+                if (responseText && responseText.startsWith("Error:")) {
+                    resultsArea.innerHTML = `<p class="text-red-500 font-medium">${escapeHTML(responseText)}</p>`;
+                    return;
+                }
+                
+                const cleanHTML = responseText.replace(/```html/gi, '').replace(/```/g, '');
+                resultsArea.classList.remove('items-center', 'justify-center');
+                resultsArea.classList.add('items-start');
+                resultsArea.innerHTML = cleanHTML;
+                state.lastComparisonHTML = cleanHTML;
+            } catch (e) {
+                resultsArea.innerHTML = `<p class="text-red-500">Failed to run comparison.</p>`;
+            }
+        }
+
+        function downloadComparison() {
+            if (!state.lastComparisonHTML) {
+                alert('Run a comparison first.');
+                return;
+            }
+            const blob = new Blob(
+                [`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Paper Comparison</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="p-8">${state.lastComparisonHTML}</body></html>`],
+                { type: 'text/html' }
+            );
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'paper-comparison.html';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ===================== CITATIONS =====================
+        async function generateCitations() {
+            const checkboxes = document.querySelectorAll('#citations-doc-list input[type="checkbox"]:checked');
+            if (checkboxes.length === 0) {
+                alert("Please select at least one document to generate citations for.");
+                return;
+            }
+            const style = document.getElementById('citation-style').value;
+            const selectedDocs = Array.from(checkboxes)
+                .map(cb => state.documents.find(d => d.id === cb.value))
+                .filter(Boolean);
+
+            const resultsEl = document.getElementById('citations-results');
+            resultsEl.classList.remove('hidden');
+            resultsEl.innerHTML = `<div class="flex items-center justify-center py-10 text-gray-500"><i data-lucide="loader-2" class="w-5 h-5 text-brown animate-spin mr-3"></i> Generating bibliography...</div>`;
+            lucide.createIcons();
+
+            let context = "";
+            for (const doc of selectedDocs) {
+                const text = doc.fullText || await extractPdfText(doc);
+                context += `\n\n=== Document: "${doc.name}" ===\n${(text || '').substring(0, 5000)}`;
+            }
+
+            const prompt = `Based on the title pages / opening text of the following document(s), generate a properly formatted academic bibliography in ${style} style. Infer the title, authors, and publication year from the text where possible; if a field truly cannot be determined, use a reasonable placeholder (e.g. "n.d." for no date) rather than inventing specific false facts. Produce exactly one citation entry per document, correctly formatted and ordered for ${style}.
+
+Return clean HTML: one <div class="mb-4 leading-relaxed pl-8 -indent-8"> per entry (hanging indent), all wrapped in a single outer <div>. Do not use markdown backticks, do not add commentary. Return ONLY the HTML.
+
+${context.substring(0, 24000)}`;
+
+            try {
+                const responseText = await callGeminiAPI(prompt);
+                
+                if (responseText && responseText.startsWith("Error:")) {
+                    resultsEl.innerHTML = `<p class="text-red-500 font-medium">${escapeHTML(responseText)}</p>`;
+                    return;
+                }
+                
+                const cleanHTML = responseText.replace(/```html/gi, '').replace(/```/g, '');
+                resultsEl.innerHTML = cleanHTML;
+            } catch (e) {
+                resultsEl.innerHTML = `<p class="text-red-500">Failed to generate citations.</p>`;
+            }
+        }
+
+        // ===================== SIDEBAR / THEME =====================
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            state.isSidebarOpen = !state.isSidebarOpen;
+
+            if (state.isSidebarOpen) {
+                sidebar.classList.remove('-translate-x-full');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+            }
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+
+            localStorage.theme = isDark ? 'dark' : 'light';
+            updateThemeIcon(isDark);
+
+            const graphView = document.getElementById('view-graph');
+            if (graphView && graphView.classList.contains('active') && state.graph.nodes.length) {
+                const canvas = document.getElementById('knowledge-canvas');
+                drawGraph(canvas.getContext('2d'), canvas);
+            }
+        }
+
+        function updateThemeIcon(isDark) {
+            const icon = document.getElementById('theme-icon');
+            const text = document.getElementById('theme-text');
+            if (isDark) {
+                icon.setAttribute('data-lucide', 'sun');
+                text.innerText = 'Light Mode';
+            } else {
+                icon.setAttribute('data-lucide', 'moon');
+                text.innerText = 'Dark Mode';
+            }
+            lucide.createIcons();
+        }
+
+        // ===================== PDF RESIZER LOGIC =====================
+        function initResizers() {
+            const rightSidebar = document.getElementById('pdf-right-sidebar');
+            const resizerRight = document.getElementById('resizer-right');
+            const pdfContainer = document.getElementById('pdf-container');
+
+            const savedRight = localStorage.getItem('pdf_right_width');
+
+            if (savedRight) rightSidebar.style.width = savedRight + 'px';
+
+            let isResizingRight = false;
+
+            if (resizerRight) {
+                resizerRight.addEventListener('mousedown', (e) => {
+                    isResizingRight = true;
+                    document.body.style.cursor = 'col-resize';
+                    pdfContainer.style.pointerEvents = 'none';
+                });
+            }
+
+            document.addEventListener('mousemove', (e) => {
+                if (!isResizingRight) return;
+
+                if (isResizingRight) {
+                    let newWidth = document.body.clientWidth - e.clientX;
+                    if (newWidth < 250) newWidth = 250;
+                    if (newWidth > 800) newWidth = 800;
+                    rightSidebar.style.width = newWidth + 'px';
+                }
+            });
+
+            document.addEventListener('mouseup', () => {
+                if (isResizingRight) {
+                    isResizingRight = false;
+                    localStorage.setItem('pdf_right_width', rightSidebar.style.width.replace('px', ''));
+                }
+                document.body.style.cursor = '';
+                pdfContainer.style.pointerEvents = '';
+            });
+        }
+    </script>
+</body>
+</html>
